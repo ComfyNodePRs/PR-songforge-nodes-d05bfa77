@@ -7,7 +7,7 @@ Flow (per the MCP authorization spec):
 3. Register this extension as a public client (dynamic client registration)
    with a loopback redirect URI, once, and remember the client_id.
 4. Authorization code + PKCE (S256) in the user's browser; a tiny loopback
-   HTTP server on 127.0.0.1 receives the code.
+   HTTP server on localhost (127.0.0.1 and ::1) receives the code.
 5. Exchange the code for tokens; refresh them automatically later.
 """
 
@@ -17,6 +17,7 @@ import base64
 import os
 import hashlib
 import secrets
+import socket
 import threading
 import time
 import webbrowser
@@ -52,8 +53,13 @@ def redirect_port() -> int:
         return DEFAULT_PORT
 
 
+def redirect_host() -> str:
+    host = os.environ.get("SUNO_OAUTH_HOST", "localhost").strip()
+    return host if host in ("localhost", "127.0.0.1") else "localhost"
+
+
 def redirect_uri(port: int | None = None) -> str:
-    return f"http://127.0.0.1:{port or redirect_port()}/callback"
+    return f"http://{redirect_host()}:{port or redirect_port()}/callback"
 
 
 # ---------------------------------------------------------------- discovery
@@ -254,7 +260,7 @@ class LoginAttempt:
     done: threading.Event = field(default_factory=threading.Event)
     code: str | None = None
     error: str | None = None
-    server: HTTPServer | None = None
+    servers: list = field(default_factory=list)
 
     def wait(self, timeout: float, session: requests.Session | None = None) -> dict[str, Any]:
         try:
@@ -267,9 +273,13 @@ class LoginAttempt:
             self.close()
 
     def close(self) -> None:
-        if self.server is not None:
-            srv, self.server = self.server, None
+        servers, self.servers = self.servers, []
+        for srv in servers:
             threading.Thread(target=srv.shutdown, daemon=True).start()
+
+
+class _IPv6Server(HTTPServer):
+    address_family = socket.AF_INET6
 
 
 def _make_handler(attempt: LoginAttempt) -> type[BaseHTTPRequestHandler]:
@@ -323,15 +333,22 @@ def start_login(open_browser: bool = True, session: requests.Session | None = No
     }
     auth_url = f"{meta['authorization_endpoint']}?{urlencode(params)}"
     attempt = LoginAttempt(auth_url=auth_url, port=port, client_id=client_id, verifier=verifier, state=state)
+    handler = _make_handler(attempt)
     try:
-        server = HTTPServer(("127.0.0.1", port), _make_handler(attempt))
+        attempt.servers.append(HTTPServer(("127.0.0.1", port), handler))
     except OSError as exc:
         raise AuthError(
             f"Port {port} is busy, so the sign-in callback can't listen. "
             "Set SUNO_OAUTH_PORT to another port and restart ComfyUI."
         ) from exc
-    attempt.server = server
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+    if redirect_host() == "localhost":
+        # Browsers may resolve localhost to ::1 first; listen there too.
+        try:
+            attempt.servers.append(_IPv6Server(("::1", port), handler))
+        except OSError:
+            pass
+    for srv in attempt.servers:
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
     print(f"[Suno] Open this link to sign in: {auth_url}")
     if open_browser:
         try:
