@@ -2,7 +2,7 @@
 
 ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
 
-> Status: **step 1 of 4**. This step covers sign-in, the account check and the live tool export. Song generation comes in step 2.
+> Status: **step 2 of 4**. Sign-in, account check, live tool export, and Simple-mode song generation into ComfyUI audio.
 
 ## Nodes
 
@@ -11,6 +11,11 @@ ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.
 | **Suno Sign In** | `sign in` opens Suno's approval page in your browser. `status` shows the connection. `sign out` removes the saved tokens. | No |
 | **Suno Account** | Shows your account, credits, plan and available models. | No |
 | **Suno List MCP Tools** | Exports every tool your account can see, with full input schemas, to `output/suno/Suno-MCP-Live-Tools.md`. | No |
+| **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). Identical inputs + same `run_number` never charge twice. | **Yes**, 2 songs per run |
+| **Suno Wait** | Waits until the songs are playable or complete, and shows their status and links. | No |
+| **Suno Load Audio** | Loads a finished song as ComfyUI `AUDIO` for **Preview Audio** / **Save Audio**. Uses the free stream file when Suno offers one. | No (asks before using a download credit) |
+
+Example workflow: `examples/01-simple-song.json` (Generate → Wait → Load Audio → Preview/Save). Sign in first.
 
 ## Install (manual, for now)
 
