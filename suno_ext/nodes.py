@@ -38,10 +38,15 @@ class SunoSignIn:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "action": (["status", "sign in", "sign out"], {"default": "status"}),
+                "action": (["status", "sign in", "finish with pasted URL", "sign out"], {"default": "status"}),
                 "open_browser": ("BOOLEAN", {"default": True}),
                 "timeout_seconds": ("INT", {"default": 180, "min": 30, "max": 900}),
-            }
+            },
+            "optional": {
+                "pasted_callback_url": ("STRING", {"default": "", "multiline": False,
+                    "tooltip": "Fallback: if the browser ends on a localhost address that doesn't load, "
+                               "paste that full address here and run with action 'finish with pasted URL'."}),
+            },
         }
 
     RETURN_TYPES = ("STRING", "BOOLEAN")
@@ -58,8 +63,12 @@ class SunoSignIn:
     def IS_CHANGED(cls, **_):
         return float("nan")  # always re-run
 
-    def run(self, action: str, open_browser: bool, timeout_seconds: int):
-        if action == "sign out":
+    def run(self, action: str, open_browser: bool, timeout_seconds: int, pasted_callback_url: str = ""):
+        if action == "finish with pasted URL":
+            oauth.finish_with_pasted(pasted_callback_url)
+            reset_shared_client()
+            text = _status_text()
+        elif action == "sign out":
             oauth.sign_out()
             reset_shared_client()
             text = "Signed out of Suno. Saved tokens were removed."

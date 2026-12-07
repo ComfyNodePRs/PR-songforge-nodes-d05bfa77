@@ -114,3 +114,15 @@ def test_login_rejects_wrong_state():
     urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=abc&state=wrong").read()
     with pytest.raises(oauth.AuthError, match="state mismatch"):
         attempt.wait(5, session=http)
+
+
+def test_finish_with_pasted_url():
+    storage.save({"auth_server": AS_META, "pending_login": {
+        "client_id": "cid", "verifier": "v", "state": "S", "port": 8765}})
+    http = FakeHTTP()
+    http.on_post(AS_META["token_endpoint"], FakeResponse(200, {"access_token": "AT", "refresh_token": "RT"}))
+    with pytest.raises(oauth.AuthError, match="older sign-in"):
+        oauth.finish_with_pasted("http://localhost:8765/callback?code=c&state=OTHER", http)
+    oauth.finish_with_pasted("http://localhost:8765/callback?code=c&state=S", http)
+    assert http.posts[-1][1]["data"]["code"] == "c"
+    assert oauth.status()["signed_in"] and "pending_login" not in storage.load()
