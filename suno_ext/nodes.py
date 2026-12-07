@@ -79,8 +79,12 @@ class SunoAccount:
 
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1,
-                                                  "tooltip": "Change to fetch again."})}}
+        return {
+            "required": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1,
+                                              "tooltip": "Change to fetch again."})},
+        "optional": {"signed_in": ("BOOLEAN", {"forceInput": True,
+                     "tooltip": "Connect from Suno Sign In so this node runs after sign-in."})},
+        }
 
     RETURN_TYPES = ("STRING", "STRING")
     RETURN_NAMES = ("summary", "raw_json")
@@ -89,7 +93,7 @@ class SunoAccount:
     OUTPUT_NODE = True
     DESCRIPTION = "Reads your Suno profile and credit balance. Spends no credits."
 
-    def run(self, refresh: int):
+    def run(self, refresh: int, signed_in: bool | None = None):
         client = shared_client()
         out: dict[str, Any] = {}
         for tool in ("account-me", "account-usage"):
@@ -151,7 +155,11 @@ class SunoListTools:
 
     @classmethod
     def INPUT_TYPES(cls):
-        return {"required": {"save_to_output": ("BOOLEAN", {"default": True})}}
+        return {
+            "required": {"save_to_output": ("BOOLEAN", {"default": True})},
+        "optional": {"signed_in": ("BOOLEAN", {"forceInput": True,
+                     "tooltip": "Connect from Suno Sign In so this node runs after sign-in."})},
+        }
 
     RETURN_TYPES = ("STRING",)
     RETURN_NAMES = ("markdown",)
@@ -164,7 +172,7 @@ class SunoListTools:
     def IS_CHANGED(cls, **_):
         return float("nan")
 
-    def run(self, save_to_output: bool):
+    def run(self, save_to_output: bool, signed_in: bool | None = None):
         client = shared_client()
         tools = client.list_tools()
         md = tools_markdown(tools, client.server_info, client.protocol_version)
