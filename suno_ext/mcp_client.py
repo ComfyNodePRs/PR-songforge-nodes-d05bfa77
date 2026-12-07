@@ -47,6 +47,21 @@ def _parse_sse(text: str, want_id: int) -> dict[str, Any] | None:
     return found
 
 
+def parse_leading_json(text: str) -> Any:
+    """Parse JSON at the start of text, ignoring any prose after it.
+
+    Suno's tools answer with a JSON object followed by a human-readable note.
+    """
+    text = (text or "").lstrip()
+    if not text or text[0] not in "{[":
+        return None
+    try:
+        value, _ = json.JSONDecoder().raw_decode(text)
+        return value
+    except ValueError:
+        return None
+
+
 class MCPClient:
     def __init__(
         self,
@@ -184,13 +199,13 @@ class MCPClient:
         if isinstance(structured, dict):
             return structured
         joined = "\n".join(texts)
-        try:
-            parsed = json.loads(joined)
-            if isinstance(parsed, dict):
-                return parsed
-            return {"items": parsed}
-        except ValueError:
-            return {"text": joined}
+        parsed = parse_leading_json(joined)
+        if isinstance(parsed, dict):
+            parsed.setdefault("_text", joined)
+            return parsed
+        if parsed is not None:
+            return {"items": parsed, "_text": joined}
+        return {"text": joined}
 
 
 _shared: MCPClient | None = None

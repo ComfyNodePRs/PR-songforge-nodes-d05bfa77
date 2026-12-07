@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import io
 import json
+import re
 import time
 from typing import Any
 from urllib.parse import urlparse
@@ -48,6 +49,10 @@ def extract_clip_ids(result: dict[str, Any]) -> list[str]:
             return out
     if result.get("id"):
         return [str(result["id"])]
+    found = re.findall(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}",
+                       str(result.get("text") or ""))
+    if found:
+        return list(dict.fromkeys(found))
     raise SunoError(f"Suno's reply had no clip ids: {json.dumps(result)[:300]}")
 
 

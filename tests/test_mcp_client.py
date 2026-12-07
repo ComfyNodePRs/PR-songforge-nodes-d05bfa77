@@ -133,3 +133,18 @@ def test_summaries():
     assert "Usage: nope" in summarize_account({"account-me": {}, "account-usage": {"error": "nope"}})
     md = tools_markdown([{"name": "x", "description": "d", "inputSchema": {"type": "object"}}], {"name": "suno"}, "p")
     assert "## `x`" in md and '"type": "object"' in md
+
+
+def test_parse_leading_json_with_trailing_note():
+    from suno_ext.mcp_client import parse_leading_json
+    text = '{"clip_ids":["a","b"],"status":"submitted"}\nThis made 2 songs, one per id: a, b'
+    assert parse_leading_json(text)["clip_ids"] == ["a", "b"]
+    assert parse_leading_json("plain words") is None
+
+
+def test_call_tool_handles_json_plus_prose():
+    srv = ScriptedServer()
+    srv.tools["audio-create"] = {"content": [{"type": "text", "text":
+        '{"clip_ids":["x","y"],"id":"x","status":"submitted"}\nThis made 2 songs.'}]}
+    c, _ = make(srv)
+    assert c.call_tool("audio-create")["clip_ids"] == ["x", "y"]

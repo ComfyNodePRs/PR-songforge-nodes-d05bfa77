@@ -114,3 +114,8 @@ def test_load_audio_prefers_free_audio_url(monkeypatch):
     g.SunoLoadAudio().run("a", "mp3", False)
     assert seen == ["https://cdn1.suno.ai/a.mp3"]
     assert all(name != "audio-download" for name, _ in fc.calls)
+
+
+def test_extract_clip_ids_from_text_fallback():
+    t = {"text": "made 2 songs: 9d4a5942-d46c-4735-9f81-44ef72694b9d, ad533501-8335-43e8-b6c1-05e211374003"}
+    assert g.extract_clip_ids(t) == ["9d4a5942-d46c-4735-9f81-44ef72694b9d", "ad533501-8335-43e8-b6c1-05e211374003"]
