@@ -126,3 +126,15 @@ def test_finish_with_pasted_url():
     oauth.finish_with_pasted("http://localhost:8765/callback?code=c&state=S", http)
     assert http.posts[-1][1]["data"]["code"] == "c"
     assert oauth.status()["signed_in"] and "pending_login" not in storage.load()
+
+
+def test_sign_in_node_skips_login_when_token_works(monkeypatch):
+    from suno_ext import nodes, oauth
+    monkeypatch.setattr(oauth, "access_token", lambda *a, **k: "tok")
+    monkeypatch.setattr(oauth, "status", lambda: {"signed_in": True})
+    monkeypatch.setattr(nodes, "_status_text", lambda: "ok")
+    def boom(**_):
+        raise AssertionError("should not start a login")
+    monkeypatch.setattr(oauth, "start_login", boom)
+    out = nodes.SunoSignIn().run("sign in", True, 180)
+    assert out["result"] == ("ok", True)
