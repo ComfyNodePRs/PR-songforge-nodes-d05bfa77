@@ -148,3 +148,26 @@ def test_call_tool_handles_json_plus_prose():
         '{"clip_ids":["x","y"],"id":"x","status":"submitted"}\nThis made 2 songs.'}]}
     c, _ = make(srv)
     assert c.call_tool("audio-create")["clip_ids"] == ["x", "y"]
+
+
+def test_rate_limited_call_is_retried():
+    from suno_ext.mcp_client import RateLimited
+    srv = ScriptedServer()
+    limited = {"isError": True, "content": [{"type": "text", "text":
+        '{"code":"rate_limited","error":"Woah","retry_after_seconds":1}'}]}
+    ok = {"content": [{"type": "text", "text": '{"url":"https://x/a.mp3"}'}]}
+    seq = [limited, limited, ok]
+    orig = srv.post
+    def post(url, json=None, headers=None, timeout=None):
+        if json["method"] == "tools/call":
+            srv.tools["audio-download"] = seq.pop(0)
+        return orig(url, json=json, headers=headers, timeout=timeout)
+    srv.post = post
+    c, _ = make(srv)
+    slept = []
+    c._sleep = slept.append
+    assert c.call_tool("audio-download")["url"] == "https://x/a.mp3"
+    assert slept == [1.0, 1.0]
+    seq[:] = [limited] * 3
+    with pytest.raises(RateLimited):
+        c.call_tool("audio-download", max_rate_retries=2)
