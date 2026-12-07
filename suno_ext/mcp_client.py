@@ -10,6 +10,7 @@ from __future__ import annotations
 import itertools
 import json
 import threading
+import time
 from typing import Any, Callable
 
 import requests
@@ -27,6 +28,14 @@ class MCPError(RuntimeError):
 
 class ToolError(MCPError):
     """The tool ran but reported isError=true."""
+
+
+class RateLimited(ToolError):
+    """Suno asked us to slow down; retry_after is in seconds."""
+
+    def __init__(self, message: str, retry_after: float):
+        super().__init__(message)
+        self.retry_after = retry_after
 
 
 def _parse_sse(text: str, want_id: int) -> dict[str, Any] | None:
@@ -80,6 +89,7 @@ class MCPClient:
         self._ids = itertools.count(1)
         self._lock = threading.Lock()
         self._initialized = False
+        self._sleep: Callable[[float], None] = time.sleep
 
     # ------------------------------------------------------------ transport
 
@@ -183,7 +193,19 @@ class MCPClient:
                 break
         return tools
 
-    def call_tool(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
+    def call_tool(self, name: str, arguments: dict[str, Any] | None = None,
+                  max_rate_retries: int = 5) -> dict[str, Any]:
+        """Call a tool, waiting and retrying when Suno says it is rate limited."""
+        for attempt in range(max_rate_retries + 1):
+            try:
+                return self._call_tool_once(name, arguments)
+            except RateLimited as exc:
+                if attempt >= max_rate_retries:
+                    raise
+                self._sleep(min(max(exc.retry_after, 1.0), 30.0))
+        raise AssertionError("unreachable")
+
+    def _call_tool_once(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         """Call a tool and return its result payload.
 
         Returns ``structuredContent`` when present, else the JSON parsed from
@@ -194,6 +216,10 @@ class MCPClient:
         result = self._send("tools/call", {"name": name, "arguments": arguments or {}}) or {}
         texts = [c.get("text", "") for c in result.get("content") or [] if c.get("type") == "text"]
         if result.get("isError"):
+            err = parse_leading_json("\n".join(texts))
+            if isinstance(err, dict) and "rate_limited" in (err.get("code"), err.get("reason")):
+                raise RateLimited(f"Suno tool '{name}' is rate limited: {err.get('error', '')}",
+                                  float(err.get("retry_after_seconds") or 2))
             raise ToolError(f"Suno tool '{name}' failed: {' '.join(texts)[:500] or 'no details'}")
         structured = result.get("structuredContent")
         if isinstance(structured, dict):
