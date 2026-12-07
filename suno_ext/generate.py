@@ -286,6 +286,22 @@ def _safe_name(text: str) -> str:
     return name[:60] or "suno"
 
 
+def _free_url_from_retrieve(cid: str, client, tries: int = 3, sleep=time.sleep) -> str | None:
+    """audio-wait sometimes reports 'complete' before the free mp3 link shows up;
+    ask audio-retrieve a few times before falling back to a paid download."""
+    for attempt in range(tries):
+        try:
+            url = find_audio_url(client.call_tool("audio-retrieve", {"id": cid}))
+        except MCPError:
+            url = None
+        if url:
+            return url
+        if attempt < tries - 1:
+            sleep(3)
+    print(f"[Suno] Load Audio: no free mp3 link for {cid}; asking for a download instead")
+    return None
+
+
 def save_to_output(data: bytes, title: str, clip_id: str, ext: str, song: int = 1) -> dict[str, str]:
     """Write the song to <output>/suno and return ComfyUI's file reference."""
     try:
@@ -342,6 +358,8 @@ class SunoLoadAudio:
         if str(clip.get("status")).lower() in ("error", "failed"):
             raise SunoError(f"Suno reports this song failed: {clip.get('error') or clip.get('status')}")
         url = find_audio_url(clip) if format == "mp3" else None
+        if format == "mp3" and not url:
+            url = _free_url_from_retrieve(cid, client)
         if not url:
             args: dict[str, Any] = {"id": cid, "format": format}
             dl = client.call_tool("audio-download", args)
