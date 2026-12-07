@@ -259,6 +259,27 @@ class SunoWait:
                 "result": (",".join(ids), summary, json.dumps(clips, indent=2, ensure_ascii=False))}
 
 
+def _safe_name(text: str) -> str:
+    name = re.sub(r"[^A-Za-z0-9 _.-]+", "", text or "").strip().replace(" ", "_")
+    return name[:60] or "suno"
+
+
+def save_to_output(data: bytes, title: str, clip_id: str, ext: str) -> dict[str, str]:
+    """Write the song to <output>/suno and return ComfyUI's file reference."""
+    try:
+        import folder_paths  # type: ignore
+        out_dir = folder_paths.get_output_directory()
+    except Exception:
+        out_dir = "output"
+    from pathlib import Path
+    folder = Path(out_dir) / "suno"
+    folder.mkdir(parents=True, exist_ok=True)
+    filename = f"{_safe_name(title)}_{clip_id[:8]}.{ext}"
+    (folder / filename).write_bytes(data)
+    print(f"[Suno] Load Audio: saved {folder / filename}")
+    return {"filename": filename, "subfolder": "suno", "type": "output"}
+
+
 class SunoLoadAudio:
     """Load a finished Suno song as ComfyUI AUDIO (for Preview Audio / Save Audio)."""
 
@@ -266,24 +287,33 @@ class SunoLoadAudio:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "clip_id": ("STRING", {"forceInput": True}),
+                "clip_id": ("STRING", {"forceInput": True,
+                    "tooltip": "One id, or the clip_ids list from Generate (then 'song' picks which)."}),
                 "format": (["mp3", "wav"], {"default": "mp3"}),
                 "allow_download_credit": ("BOOLEAN", {"default": False,
                     "tooltip": "If Suno says this download costs a download credit, only proceed when on."}),
-            }
+            },
+            "optional": {
+                "song": ("INT", {"default": 1, "min": 1, "max": 12,
+                                 "tooltip": "Which song when several ids come in (Suno makes 2 per run)."}),
+                "save_file": ("BOOLEAN", {"default": True,
+                                          "tooltip": "Save the song to output/suno and show a player on this node."}),
+            },
         }
 
     RETURN_TYPES = ("AUDIO", "STRING")
     RETURN_NAMES = ("audio", "title")
     FUNCTION = "run"
     CATEGORY = CATEGORY
+    OUTPUT_NODE = True
 
-    def run(self, clip_id: str, format: str, allow_download_credit: bool):
-        print(f"[Suno] Load Audio: fetching {clip_id} as {format}")
+    def run(self, clip_id: str, format: str, allow_download_credit: bool,
+            song: int = 1, save_file: bool = True):
         ids = split_ids(clip_id)
         if not ids:
             raise SunoError("No clip id given.")
-        cid = ids[0]
+        cid = ids[min(max(song, 1), len(ids)) - 1]
+        print(f"[Suno] Load Audio: fetching {cid} as {format}")
         client = shared_client()
         clip = wait_for_clips([cid], "complete", 600, client)[0]
         if str(clip.get("status")).lower() in ("error", "failed"):
@@ -305,8 +335,14 @@ class SunoLoadAudio:
             url = dl.get("url") or find_audio_url(dl)
             if not url:
                 raise SunoError(f"Suno gave no download address: {json.dumps(dl)[:300]}")
-        audio = decode_audio(fetch_bytes(url))
-        return (audio, str(clip.get("title") or cid))
+        data = fetch_bytes(url)
+        title = str(clip.get("title") or cid)
+        audio = decode_audio(data)
+        ui: dict[str, Any] = {"text": [f"{title} ({cid})"]}
+        if save_file:
+            ext = "wav" if data[:4] == b"RIFF" else "mp3"
+            ui["audio"] = [save_to_output(data, title, cid, ext)]
+        return {"ui": ui, "result": (audio, title)}
 
 
 NODE_CLASS_MAPPINGS = {
