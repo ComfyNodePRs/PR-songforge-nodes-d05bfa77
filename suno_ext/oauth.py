@@ -286,6 +286,7 @@ def _make_handler(attempt: LoginAttempt) -> type[BaseHTTPRequestHandler]:
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):  # noqa: N802
             parsed = urlparse(self.path)
+            print(f"[Suno] Sign-in callback received on {self.server.server_address[0]}: {parsed.path}")
             if parsed.path != "/callback":
                 self.send_response(404)
                 self.end_headers()
@@ -333,6 +334,9 @@ def start_login(open_browser: bool = True, session: requests.Session | None = No
     }
     auth_url = f"{meta['authorization_endpoint']}?{urlencode(params)}"
     attempt = LoginAttempt(auth_url=auth_url, port=port, client_id=client_id, verifier=verifier, state=state)
+    # Remember the pending login so a pasted callback URL can finish it later.
+    storage.update(pending_login={"client_id": client_id, "verifier": verifier, "state": state,
+                                  "port": port, "created_at": int(time.time())})
     handler = _make_handler(attempt)
     try:
         attempt.servers.append(HTTPServer(("127.0.0.1", port), handler))
@@ -356,3 +360,26 @@ def start_login(open_browser: bool = True, session: requests.Session | None = No
         except Exception:
             pass
     return attempt
+
+
+def finish_with_pasted(value: str, session: requests.Session | None = None) -> dict[str, Any]:
+    """Finish a pending login from a pasted callback URL (or bare code)."""
+    pending = storage.load().get("pending_login") or {}
+    if not pending.get("verifier"):
+        raise AuthError("No sign-in is waiting. Run 'sign in' first, then paste the callback address.")
+    value = (value or "").strip()
+    code, state = value, None
+    if "?" in value or value.startswith("http"):
+        qs = {k: v[0] for k, v in parse_qs(urlparse(value).query).items()}
+        if "error" in qs:
+            raise AuthError(f"Suno sign-in failed: {qs.get('error_description') or qs['error']}.")
+        code, state = qs.get("code"), qs.get("state")
+        if state is not None and state != pending.get("state"):
+            raise AuthError("That address belongs to an older sign-in attempt. Run 'sign in' again.")
+    if not code:
+        raise AuthError("No code found in what was pasted.")
+    tokens = exchange_code(code, pending["verifier"], pending["client_id"], pending["port"], session)
+    data = storage.load()
+    data.pop("pending_login", None)
+    storage.save(data)
+    return tokens
