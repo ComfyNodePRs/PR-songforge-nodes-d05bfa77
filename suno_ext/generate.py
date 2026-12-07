@@ -173,8 +173,10 @@ class SunoGenerateSimple:
                 "description": ("STRING", {"multiline": True, "default": "An upbeat synthwave song about driving at night"}),
                 "instrumental": ("BOOLEAN", {"default": False}),
                 "run_number": ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
+                                       "control_after_generate": "increment",
                                        "tooltip": "Same inputs + same number = same songs, no new charge. "
-                                                  "Change it to make new songs."}),
+                                                  "Goes up by 1 after each run (set the control to 'fixed' "
+                                                  "to replay instead)."}),
             },
             "optional": {
                 "model": ("STRING", {"default": "", "tooltip": "Leave empty for your plan's default model."}),
