@@ -1,0 +1,311 @@
+"""Step 2 nodes: Simple-mode generation, waiting, and loading audio into ComfyUI.
+
+Credit safety:
+* Suno Generate (Simple) is the only node that spends credits (2 songs per call).
+* Its idempotency key is derived from all inputs plus `run_number`. Re-running the
+  same inputs (even after a ComfyUI restart, within Suno's 24 h window) returns the
+  first result instead of charging again. Change `run_number` to make a new song.
+* Suno Load Audio never spends download credits unless `allow_download_credit` is on.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import io
+import json
+import time
+from typing import Any
+from urllib.parse import urlparse
+
+import requests
+
+from .mcp_client import MCPError, shared_client
+
+CATEGORY = "Suno"
+MAX_AUDIO_BYTES = 80 * 1024 * 1024
+AUDIO_URL_KEYS = ("audio_url", "audio_url_mp3", "mp3_url", "stream_url", "url")
+
+
+class SunoError(RuntimeError):
+    pass
+
+
+# ----------------------------------------------------------------- helpers
+
+def idempotency_key(payload: dict[str, Any], run_number: int) -> str:
+    blob = json.dumps({"p": payload, "run": run_number}, sort_keys=True, ensure_ascii=False)
+    return "comfyui-suno-" + hashlib.sha256(blob.encode()).hexdigest()[:40]
+
+
+def extract_clip_ids(result: dict[str, Any]) -> list[str]:
+    ids = result.get("clip_ids")
+    if isinstance(ids, list) and ids:
+        return [str(i) for i in ids]
+    clips = result.get("clips")
+    if isinstance(clips, list) and clips:
+        out = [str(c.get("id")) for c in clips if isinstance(c, dict) and c.get("id")]
+        if out:
+            return out
+    if result.get("id"):
+        return [str(result["id"])]
+    raise SunoError(f"Suno's reply had no clip ids: {json.dumps(result)[:300]}")
+
+
+def split_ids(text: str) -> list[str]:
+    return [p.strip() for p in (text or "").replace("\n", ",").split(",") if p.strip()]
+
+
+def clips_from_wait(result: dict[str, Any]) -> list[dict[str, Any]]:
+    clips = result.get("clips")
+    if isinstance(clips, list) and clips:
+        return [c for c in clips if isinstance(c, dict)]
+    return [result]
+
+
+def is_settled(clip: dict[str, Any], until: str) -> bool:
+    status = str(clip.get("status", "")).lower()
+    if status in ("error", "failed") or clip.get("error"):
+        return True
+    if until == "complete":
+        return status == "complete"
+    return status in ("streaming", "complete")
+
+
+def find_audio_url(clip: dict[str, Any]) -> str | None:
+    for k in AUDIO_URL_KEYS:
+        v = clip.get(k)
+        if not (isinstance(v, str) and v.startswith("https://")):
+            continue
+        if k == "url" and not _looks_like_audio(v):
+            continue
+        return v
+    return None
+
+
+def _looks_like_audio(url: str) -> bool:
+    path = urlparse(url).path.lower()
+    return path.endswith((".mp3", ".wav", ".m4a", ".flac", ".ogg"))
+
+
+def wait_for_clips(ids: list[str], until: str = "complete", max_wait_s: int = 600,
+                   client=None, sleep=time.sleep) -> list[dict[str, Any]]:
+    client = client or shared_client()
+    deadline = time.monotonic() + max_wait_s
+    clips: list[dict[str, Any]] = []
+    while True:
+        args: dict[str, Any] = {"until": until}
+        if len(ids) == 1:
+            args["id"] = ids[0]
+        else:
+            args["ids"] = ids[:12]
+        clips = clips_from_wait(client.call_tool("audio-wait", args))
+        if clips and all(is_settled(c, until) for c in clips):
+            return clips
+        if time.monotonic() >= deadline:
+            states = ", ".join(f"{c.get('id', '?')}={c.get('status', '?')}" for c in clips)
+            raise SunoError(f"Songs not ready after {max_wait_s} s ({states}). Run this node again to keep waiting.")
+        sleep(2)
+
+
+def decode_audio(data: bytes) -> dict[str, Any]:
+    """Decode bytes into ComfyUI's AUDIO dict: {'waveform': [1, C, N] float tensor, 'sample_rate'}."""
+    import av  # bundled with ComfyUI
+    import numpy as np
+
+    with av.open(io.BytesIO(data)) as container:
+        stream = container.streams.audio[0]
+        sample_rate = stream.codec_context.sample_rate or stream.rate
+        chunks = []
+        for frame in container.decode(stream):
+            arr = frame.to_ndarray()
+            if arr.dtype.kind == "i":
+                arr = arr.astype(np.float32) / float(np.iinfo(arr.dtype).max)
+            else:
+                arr = arr.astype(np.float32)
+            if frame.format.is_packed:
+                channels = len(frame.layout.channels)
+                arr = arr.reshape(-1, channels).T
+            chunks.append(arr)
+    if not chunks:
+        raise SunoError("The downloaded audio contained no samples.")
+    wave = np.concatenate(chunks, axis=1)
+    try:
+        import torch
+
+        tensor = torch.from_numpy(wave).unsqueeze(0)
+    except ImportError:  # tests outside ComfyUI
+        tensor = wave[None, ...]
+    return {"waveform": tensor, "sample_rate": int(sample_rate)}
+
+
+def fetch_bytes(url: str, http=None) -> bytes:
+    http = http or requests
+    if not url.startswith("https://"):
+        raise SunoError("Refusing to download audio from a non-HTTPS address.")
+    try:
+        with http.get(url, stream=True, timeout=(10, 120)) as res:
+            if res.status_code != 200:
+                raise SunoError(f"Audio download failed (HTTP {res.status_code}).")
+            buf = io.BytesIO()
+            for chunk in res.iter_content(1 << 16):
+                buf.write(chunk)
+                if buf.tell() > MAX_AUDIO_BYTES:
+                    raise SunoError("Audio file is larger than 80 MB; refusing to load it.")
+            return buf.getvalue()
+    except requests.RequestException as exc:
+        raise SunoError(f"Audio download failed ({type(exc).__name__}).") from None
+
+
+# ------------------------------------------------------------------ nodes
+
+class SunoGenerateSimple:
+    """Describe a song; Suno writes lyrics and style. Spends credits (2 songs per run)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "description": ("STRING", {"multiline": True, "default": "An upbeat synthwave song about driving at night"}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "run_number": ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
+                                       "tooltip": "Same inputs + same number = same songs, no new charge. "
+                                                  "Change it to make new songs."}),
+            },
+            "optional": {
+                "model": ("STRING", {"default": "", "tooltip": "Leave empty for your plan's default model."}),
+                "duration_seconds": ("INT", {"default": 0, "min": 0, "max": 360,
+                                             "tooltip": "0 = let Suno choose. Otherwise 15-360."}),
+                "title": ("STRING", {"default": ""}),
+                "workspace_id": ("STRING", {"default": ""}),
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING", "STRING")
+    RETURN_NAMES = ("clip_ids", "clip_id_1", "clip_id_2", "raw_json")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Creates songs from a description (Suno Simple mode). Spends Suno credits: 2 songs per run. "
+                   "Re-running with identical inputs returns the same songs without a new charge.")
+
+    def run(self, description: str, instrumental: bool, run_number: int, model: str = "",
+            duration_seconds: int = 0, title: str = "", workspace_id: str = ""):
+        description = (description or "").strip()
+        if not description and not instrumental:
+            raise SunoError("Write a description (or turn on instrumental).")
+        if duration_seconds and not 15 <= duration_seconds <= 360:
+            raise SunoError("duration_seconds must be 0 (auto) or 15-360.")
+        args: dict[str, Any] = {"instrumental": bool(instrumental)}
+        if description:
+            args["description"] = description
+        if model.strip():
+            args["model"] = model.strip()
+        if duration_seconds:
+            args["duration"] = int(duration_seconds)
+        if title.strip():
+            args["title"] = title.strip()
+        if workspace_id.strip():
+            args["workspace_id"] = workspace_id.strip()
+        args["idempotency_key"] = idempotency_key(args, run_number)
+        result = shared_client().call_tool("audio-create", args)
+        ids = extract_clip_ids(result)
+        raw = json.dumps(result, indent=2, ensure_ascii=False)
+        text = f"Created {len(ids)} song(s): {', '.join(ids)}"
+        return {"ui": {"text": [text]},
+                "result": (",".join(ids), ids[0], ids[1] if len(ids) > 1 else "", raw)}
+
+
+class SunoWait:
+    """Wait until songs are playable or complete. Spends no credits."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "clip_ids": ("STRING", {"forceInput": True}),
+                "until": (["complete", "playable"], {"default": "complete"}),
+                "max_wait_seconds": ("INT", {"default": 600, "min": 30, "max": 1800}),
+            }
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("clip_ids", "summary", "clips_json")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+
+    def run(self, clip_ids: str, until: str, max_wait_seconds: int):
+        ids = split_ids(clip_ids)
+        if not ids:
+            raise SunoError("No clip ids given.")
+        clips = wait_for_clips(ids, until, max_wait_seconds)
+        lines = []
+        for c in clips:
+            dur = c.get("duration") or (c.get("metadata") or {}).get("duration")
+            lines.append(f"{c.get('title') or c.get('id')}: {c.get('status')}"
+                         + (f", {round(float(dur))} s" if dur else "")
+                         + (f" - {c.get('song_url')}" if c.get("song_url") else ""))
+        summary = "\n".join(lines)
+        return {"ui": {"text": [summary]},
+                "result": (",".join(ids), summary, json.dumps(clips, indent=2, ensure_ascii=False))}
+
+
+class SunoLoadAudio:
+    """Load a finished Suno song as ComfyUI AUDIO (for Preview Audio / Save Audio)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "clip_id": ("STRING", {"forceInput": True}),
+                "format": (["mp3", "wav"], {"default": "mp3"}),
+                "allow_download_credit": ("BOOLEAN", {"default": False,
+                    "tooltip": "If Suno says this download costs a download credit, only proceed when on."}),
+            }
+        }
+
+    RETURN_TYPES = ("AUDIO", "STRING")
+    RETURN_NAMES = ("audio", "title")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+
+    def run(self, clip_id: str, format: str, allow_download_credit: bool):
+        ids = split_ids(clip_id)
+        if not ids:
+            raise SunoError("No clip id given.")
+        cid = ids[0]
+        client = shared_client()
+        clip = wait_for_clips([cid], "complete", 600, client)[0]
+        if str(clip.get("status")).lower() in ("error", "failed"):
+            raise SunoError(f"Suno reports this song failed: {clip.get('error') or clip.get('status')}")
+        url = find_audio_url(clip) if format == "mp3" else None
+        if not url:
+            args: dict[str, Any] = {"id": cid, "format": format}
+            dl = client.call_tool("audio-download", args)
+            if str(dl.get("status", "")).lower() == "requires_credit" or dl.get("requires_credit"):
+                if not allow_download_credit:
+                    raise SunoError("This download costs one Suno download credit. Turn on "
+                                    "'allow_download_credit' to approve it.")
+                args["confirm"] = True
+                dl = client.call_tool("audio-download", args)
+            for _ in range(5):
+                if str(dl.get("status", "")).lower() != "processing":
+                    break
+                dl = client.call_tool("audio-download", args)
+            url = dl.get("url") or find_audio_url(dl)
+            if not url:
+                raise SunoError(f"Suno gave no download address: {json.dumps(dl)[:300]}")
+        audio = decode_audio(fetch_bytes(url))
+        return (audio, str(clip.get("title") or cid))
+
+
+NODE_CLASS_MAPPINGS = {
+    "SunoGenerateSimple": SunoGenerateSimple,
+    "SunoWait": SunoWait,
+    "SunoLoadAudio": SunoLoadAudio,
+}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "SunoGenerateSimple": "Suno Generate (Simple)",
+    "SunoWait": "Suno Wait",
+    "SunoLoadAudio": "Suno Load Audio",
+}

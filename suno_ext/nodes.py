@@ -234,6 +234,8 @@ def tools_markdown(tools: list[dict[str, Any]], server_info: dict[str, Any], pro
     return "\n".join(head + body)
 
 
+from .generate import NODE_CLASS_MAPPINGS as _GEN_NODES, NODE_DISPLAY_NAME_MAPPINGS as _GEN_NAMES  # noqa: E402
+
 NODE_CLASS_MAPPINGS = {
     "SunoSignIn": SunoSignIn,
     "SunoAccount": SunoAccount,
@@ -245,3 +247,6 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "SunoAccount": "Suno Account",
     "SunoListTools": "Suno List MCP Tools",
 }
+
+NODE_CLASS_MAPPINGS.update(_GEN_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_GEN_NAMES)
