@@ -100,7 +100,8 @@ def test_load_audio_requires_credit_approval(monkeypatch):
     with pytest.raises(g.SunoError, match="download credit"):
         g.SunoLoadAudio().run("a", "wav", False)
     monkeypatch.setattr(g, "fetch_bytes", lambda url: _wav_bytes())
-    audio, title = g.SunoLoadAudio().run("a", "wav", True)
+    out = g.SunoLoadAudio().run("a", "wav", True, save_file=False)
+    audio, title = out["result"]
     assert title == "T" and audio["sample_rate"] == 8000
     assert fc.calls[-1] == ("audio-download", {"id": "a", "format": "wav", "confirm": True})
 
@@ -111,7 +112,7 @@ def test_load_audio_prefers_free_audio_url(monkeypatch):
     monkeypatch.setattr(g, "shared_client", lambda: fc)
     seen = []
     monkeypatch.setattr(g, "fetch_bytes", lambda url: seen.append(url) or _wav_bytes())
-    g.SunoLoadAudio().run("a", "mp3", False)
+    g.SunoLoadAudio().run("a", "mp3", False, save_file=False)
     assert seen == ["https://cdn1.suno.ai/a.mp3"]
     assert all(name != "audio-download" for name, _ in fc.calls)
 
@@ -119,3 +120,16 @@ def test_load_audio_prefers_free_audio_url(monkeypatch):
 def test_extract_clip_ids_from_text_fallback():
     t = {"text": "made 2 songs: 9d4a5942-d46c-4735-9f81-44ef72694b9d, ad533501-8335-43e8-b6c1-05e211374003"}
     assert g.extract_clip_ids(t) == ["9d4a5942-d46c-4735-9f81-44ef72694b9d", "ad533501-8335-43e8-b6c1-05e211374003"]
+
+
+def test_load_audio_picks_song_and_saves(monkeypatch, tmp_path):
+    fc = FakeClient({"audio-wait": lambda a: {"id": a.get("id") or a["ids"][0], "status": "complete",
+                                              "title": "Neon Drive",
+                                              "audio_url": "https://cdn1.suno.ai/x.mp3"}})
+    monkeypatch.setattr(g, "shared_client", lambda: fc)
+    monkeypatch.setattr(g, "fetch_bytes", lambda url: _wav_bytes())
+    monkeypatch.chdir(tmp_path)
+    out = g.SunoLoadAudio().run("11111111-aaaa,22222222-bbbb", "mp3", False, song=2)
+    ref = out["ui"]["audio"][0]
+    assert ref["subfolder"] == "suno" and ref["filename"] == "Neon_Drive_22222222.wav"
+    assert (tmp_path / "output" / "suno" / ref["filename"]).exists()
