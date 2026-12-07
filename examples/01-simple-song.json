@@ -1,8 +1,8 @@
 {
-  "id": "b723ce4a-baa0-46b2-8104-0ceb6923be36",
+  "id": "cf0b2a92-cfde-5802-b26b-eed5645f4cbd",
   "revision": 0,
-  "last_node_id": 5,
-  "last_link_id": 4,
+  "last_node_id": 3,
+  "last_link_id": 2,
   "nodes": [
     {
       "id": 1,
@@ -12,8 +12,8 @@
         0
       ],
       "size": [
-        360,
-        300
+        380,
+        320
       ],
       "flags": {},
       "order": 0,
@@ -23,64 +23,64 @@
           "localized_name": "description",
           "name": "description",
           "type": "STRING",
+          "link": null,
           "widget": {
             "name": "description"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "instrumental",
           "name": "instrumental",
           "type": "BOOLEAN",
+          "link": null,
           "widget": {
             "name": "instrumental"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "run_number",
           "name": "run_number",
           "type": "INT",
+          "link": null,
           "widget": {
             "name": "run_number"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "model",
           "name": "model",
           "type": "STRING",
+          "link": null,
           "widget": {
             "name": "model"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "duration_seconds",
           "name": "duration_seconds",
           "type": "INT",
+          "link": null,
           "widget": {
             "name": "duration_seconds"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "title",
           "name": "title",
           "type": "STRING",
+          "link": null,
           "widget": {
             "name": "title"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "workspace_id",
           "name": "workspace_id",
           "type": "STRING",
+          "link": null,
           "widget": {
             "name": "workspace_id"
-          },
-          "link": null
+          }
         }
       ],
       "outputs": [
@@ -89,7 +89,8 @@
           "name": "clip_ids",
           "type": "STRING",
           "links": [
-            1
+            1,
+            2
           ]
         },
         {
@@ -127,84 +128,96 @@
     },
     {
       "id": 2,
-      "type": "SunoWait",
+      "type": "SunoLoadAudio",
       "pos": [
-        400,
+        440,
         0
       ],
       "size": [
-        300,
-        130
+        340,
+        220
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "clip_ids",
-          "name": "clip_ids",
+          "localized_name": "clip_id",
+          "name": "clip_id",
           "type": "STRING",
           "link": 1
         },
         {
-          "localized_name": "until",
-          "name": "until",
+          "localized_name": "format",
+          "name": "format",
           "type": "COMBO",
+          "link": null,
           "widget": {
-            "name": "until"
-          },
-          "link": null
+            "name": "format"
+          }
         },
         {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
+          "localized_name": "allow_download_credit",
+          "name": "allow_download_credit",
+          "type": "BOOLEAN",
+          "link": null,
           "widget": {
-            "name": "max_wait_seconds"
-          },
-          "link": null
+            "name": "allow_download_credit"
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
         }
       ],
       "outputs": [
         {
-          "localized_name": "clip_ids",
-          "name": "clip_ids",
-          "type": "STRING",
-          "links": [
-            2
-          ]
-        },
-        {
-          "localized_name": "summary",
-          "name": "summary",
-          "type": "STRING",
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
           "links": null
         },
         {
-          "localized_name": "clips_json",
-          "name": "clips_json",
+          "localized_name": "title",
+          "name": "title",
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoWait"
+        "Node name for S&R": "SunoLoadAudio"
       },
       "widgets_values": [
-        "complete",
-        600
+        "mp3",
+        false,
+        1,
+        true
       ]
     },
     {
       "id": 3,
       "type": "SunoLoadAudio",
       "pos": [
-        740,
-        0
+        440,
+        280
       ],
       "size": [
-        300,
-        130
+        340,
+        220
       ],
       "flags": {},
       "order": 2,
@@ -220,19 +233,37 @@
           "localized_name": "format",
           "name": "format",
           "type": "COMBO",
+          "link": null,
           "widget": {
             "name": "format"
-          },
-          "link": null
+          }
         },
         {
           "localized_name": "allow_download_credit",
           "name": "allow_download_credit",
           "type": "BOOLEAN",
+          "link": null,
           "widget": {
             "name": "allow_download_credit"
-          },
-          "link": null
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
         }
       ],
       "outputs": [
@@ -240,10 +271,7 @@
           "localized_name": "audio",
           "name": "audio",
           "type": "AUDIO",
-          "links": [
-            3,
-            4
-          ]
+          "links": null
         },
         {
           "localized_name": "title",
@@ -257,74 +285,9 @@
       },
       "widgets_values": [
         "mp3",
-        false
-      ]
-    },
-    {
-      "id": 4,
-      "type": "PreviewAudio",
-      "pos": [
-        1080,
-        0
-      ],
-      "size": [
-        300,
-        120
-      ],
-      "flags": {},
-      "order": 3,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
-          "link": 3
-        }
-      ],
-      "outputs": [],
-      "properties": {
-        "Node name for S&R": "PreviewAudio"
-      },
-      "widgets_values": []
-    },
-    {
-      "id": 5,
-      "type": "SaveAudio",
-      "pos": [
-        1080,
-        180
-      ],
-      "size": [
-        300,
-        140
-      ],
-      "flags": {},
-      "order": 4,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
-          "link": 4
-        },
-        {
-          "localized_name": "filename_prefix",
-          "name": "filename_prefix",
-          "type": "STRING",
-          "widget": {
-            "name": "filename_prefix"
-          },
-          "link": null
-        }
-      ],
-      "outputs": [],
-      "properties": {
-        "Node name for S&R": "SaveAudio"
-      },
-      "widgets_values": [
-        "audio/suno"
+        false,
+        2,
+        true
       ]
     }
   ],
@@ -339,27 +302,11 @@
     ],
     [
       2,
-      2,
+      1,
       0,
       3,
       0,
       "STRING"
-    ],
-    [
-      3,
-      3,
-      0,
-      4,
-      0,
-      "AUDIO"
-    ],
-    [
-      4,
-      3,
-      0,
-      5,
-      0,
-      "AUDIO"
     ]
   ],
   "groups": [],

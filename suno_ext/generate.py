@@ -161,6 +161,35 @@ def fetch_bytes(url: str, http=None) -> bytes:
         raise SunoError(f"Audio download failed ({type(exc).__name__}).") from None
 
 
+def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate") -> dict[str, Any]:
+    """Call audio-create with a stable idempotency key; return ComfyUI's ui/result dict."""
+    args = dict(args)
+    args["idempotency_key"] = idempotency_key(args, run_number)
+    print(f"[Suno] {label}: creating songs (run_number {run_number})")
+    try:
+        result = shared_client().call_tool("audio-create", args)
+    except MCPError as exc:
+        msg = str(exc)
+        if "403" in msg or "advanced" in msg.lower() or "grant" in msg.lower():
+            msg += ("\nTip: exclude, vocal gender, weirdness, style influence and variety need "
+                    "Suno's advanced controls on your plan. Clear them and try again.")
+        raise SunoError(msg) from None
+    ids = extract_clip_ids(result)
+    print(f"[Suno] {label}: clip ids {ids}"
+          + (" (replayed, no new charge)" if result.get("idempotency_replayed") else ""))
+    raw = json.dumps(result, indent=2, ensure_ascii=False)
+    text = f"Created {len(ids)} song(s): {', '.join(ids)}"
+    return {"ui": {"text": [text]},
+            "result": (",".join(ids), ids[0], ids[1] if len(ids) > 1 else "", raw)}
+
+
+RUN_NUMBER_INPUT = ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
+                            "control_after_generate": "increment",
+                            "tooltip": "Same inputs + same number = same songs, no new charge. "
+                                       "Goes up by 1 after each run (set the control to 'fixed' "
+                                       "to replay instead)."})
+
+
 # ------------------------------------------------------------------ nodes
 
 class SunoGenerateSimple:
@@ -213,16 +242,7 @@ class SunoGenerateSimple:
             args["title"] = title.strip()
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
-        args["idempotency_key"] = idempotency_key(args, run_number)
-        print(f"[Suno] Generate: creating songs (run_number {run_number})")
-        result = shared_client().call_tool("audio-create", args)
-        ids = extract_clip_ids(result)
-        print(f"[Suno] Generate: clip ids {ids}"
-              + (" (replayed, no new charge)" if result.get("idempotency_replayed") else ""))
-        raw = json.dumps(result, indent=2, ensure_ascii=False)
-        text = f"Created {len(ids)} song(s): {', '.join(ids)}"
-        return {"ui": {"text": [text]},
-                "result": (",".join(ids), ids[0], ids[1] if len(ids) > 1 else "", raw)}
+        return create_songs(args, run_number)
 
 
 class SunoWait:
