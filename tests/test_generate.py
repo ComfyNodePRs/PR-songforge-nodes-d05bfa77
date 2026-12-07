@@ -131,5 +131,5 @@ def test_load_audio_picks_song_and_saves(monkeypatch, tmp_path):
     monkeypatch.chdir(tmp_path)
     out = g.SunoLoadAudio().run("11111111-aaaa,22222222-bbbb", "mp3", False, song=2)
     ref = out["ui"]["audio"][0]
-    assert ref["subfolder"] == "suno" and ref["filename"] == "Neon_Drive_22222222.wav"
+    assert ref["subfolder"] == "suno" and ref["filename"] == "Neon_Drive_11111111-2.wav"
     assert (tmp_path / "output" / "suno" / ref["filename"]).exists()

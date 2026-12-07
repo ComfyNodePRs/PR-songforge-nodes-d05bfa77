@@ -266,7 +266,7 @@ def _safe_name(text: str) -> str:
     return name[:60] or "suno"
 
 
-def save_to_output(data: bytes, title: str, clip_id: str, ext: str) -> dict[str, str]:
+def save_to_output(data: bytes, title: str, clip_id: str, ext: str, song: int = 1) -> dict[str, str]:
     """Write the song to <output>/suno and return ComfyUI's file reference."""
     try:
         import folder_paths  # type: ignore
@@ -276,7 +276,7 @@ def save_to_output(data: bytes, title: str, clip_id: str, ext: str) -> dict[str,
     from pathlib import Path
     folder = Path(out_dir) / "suno"
     folder.mkdir(parents=True, exist_ok=True)
-    filename = f"{_safe_name(title)}_{clip_id[:8]}.{ext}"
+    filename = f"{_safe_name(title)}_{clip_id[:8]}-{song}.{ext}"
     (folder / filename).write_bytes(data)
     print(f"[Suno] Load Audio: saved {folder / filename}")
     return {"filename": filename, "subfolder": "suno", "type": "output"}
@@ -314,7 +314,8 @@ class SunoLoadAudio:
         ids = split_ids(clip_id)
         if not ids:
             raise SunoError("No clip id given.")
-        cid = ids[min(max(song, 1), len(ids)) - 1]
+        song = min(max(song, 1), len(ids))
+        cid = ids[song - 1]
         print(f"[Suno] Load Audio: fetching {cid} as {format}")
         client = shared_client()
         clip = wait_for_clips([cid], "complete", 600, client)[0]
@@ -343,7 +344,8 @@ class SunoLoadAudio:
         ui: dict[str, Any] = {"text": [f"{title} ({cid})"]}
         if save_file:
             ext = "wav" if data[:4] == b"RIFF" else "mp3"
-            ui["audio"] = [save_to_output(data, title, cid, ext)]
+            # Name by the run's first id + song number, so song 1 and 2 sit side by side.
+            ui["audio"] = [save_to_output(data, title, ids[0], ext, song)]
         return {"ui": ui, "result": (audio, title)}
 
 
