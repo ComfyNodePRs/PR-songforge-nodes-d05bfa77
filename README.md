@@ -32,16 +32,17 @@ If your install isn't the portable build, use whichever Python runs ComfyUI. The
 
 ### How sign-in works
 
-The extension registers itself with Suno as a public OAuth client, using dynamic client registration. It then uses an authorization code with PKCE (S256). A small listener on `http://127.0.0.1:8765/callback` receives the result and closes after sign-in.
+The extension registers itself with Suno as a public OAuth client, using dynamic client registration. It then uses an authorization code with PKCE (S256). A small listener on `http://localhost:8765/callback` receives the result and closes after sign-in.
 
 Tokens are stored in `ComfyUI/user/suno/credentials.json`. Treat that file like a password.
 
 | Setting (environment variable) | Default | Purpose |
 | --- | --- | --- |
 | `SUNO_OAUTH_PORT` | `8765` | Port for the sign-in callback, if 8765 is already in use |
+| `SUNO_OAUTH_HOST` | `localhost` | Callback host: `localhost` or `127.0.0.1` |
 | `SUNO_EXT_CONFIG_DIR` | `ComfyUI/user/suno` | Where credentials are stored |
 
-ComfyUI must run on the same computer as the browser you sign in with, because the callback goes to `127.0.0.1`.
+ComfyUI must run on the same computer as the browser you sign in with, because the callback goes to `localhost`.
 
 ## Development
 

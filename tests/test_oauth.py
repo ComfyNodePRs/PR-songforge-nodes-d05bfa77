@@ -45,7 +45,7 @@ def test_register_once_per_redirect():
     assert oauth.ensure_client(AS_META, 8765, http) == "cid-1"
     assert len(http.posts) == 1
     body = http.posts[0][1]["json"]
-    assert body["redirect_uris"] == ["http://127.0.0.1:8765/callback"]
+    assert body["redirect_uris"] == ["http://localhost:8765/callback"]
     assert body["token_endpoint_auth_method"] == "none"
     http.on_post(AS_META["registration_endpoint"], FakeResponse(201, {"client_id": "cid-2"}))
     assert oauth.ensure_client(AS_META, 9999, http) == "cid-2"
@@ -85,7 +85,7 @@ def test_full_browser_login_flow():
     url = urlparse(opened[0])
     q = {k: v[0] for k, v in parse_qs(url.query).items()}
     assert q["code_challenge_method"] == "S256" and q["client_id"] == "cid"
-    assert q["redirect_uri"] == f"http://127.0.0.1:{port}/callback"
+    assert q["redirect_uri"] == f"http://localhost:{port}/callback"
     # Simulate Suno redirecting the browser back
     with urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=abc&state={q['state']}") as r:
         assert b"connected" in r.read()
@@ -94,6 +94,13 @@ def test_full_browser_login_flow():
     form = http.posts[-1][1]["data"]
     assert form["code"] == "abc" and form["code_verifier"] == attempt.verifier
     assert oauth.status()["signed_in"]
+
+
+def test_redirect_host_override(monkeypatch):
+    monkeypatch.setenv("SUNO_OAUTH_HOST", "127.0.0.1")
+    assert oauth.redirect_uri(1234) == "http://127.0.0.1:1234/callback"
+    monkeypatch.setenv("SUNO_OAUTH_HOST", "evil.example")
+    assert oauth.redirect_uri(1234) == "http://localhost:1234/callback"
 
 
 def test_login_rejects_wrong_state():
