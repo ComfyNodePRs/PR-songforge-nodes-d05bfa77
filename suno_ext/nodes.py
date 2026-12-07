@@ -31,6 +31,15 @@ def _status_text() -> str:
     )
 
 
+def _has_working_token() -> bool:
+    """True when a saved token exists and is valid (refreshing it if it expired)."""
+    try:
+        oauth.access_token()
+        return True
+    except Exception:
+        return False
+
+
 class SunoSignIn:
     """Connect ComfyUI to your Suno account (OAuth in your browser)."""
 
@@ -38,7 +47,10 @@ class SunoSignIn:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "action": (["status", "sign in", "finish with pasted URL", "sign out"], {"default": "status"}),
+                "action": (["status", "sign in", "sign in again", "finish with pasted URL", "sign out"],
+                           {"default": "sign in",
+                            "tooltip": "'sign in' only opens the browser when no working token is saved. "
+                                       "'sign in again' always starts a new login."}),
                 "open_browser": ("BOOLEAN", {"default": True}),
                 "timeout_seconds": ("INT", {"default": 180, "min": 30, "max": 900}),
             },
@@ -56,7 +68,7 @@ class SunoSignIn:
     OUTPUT_NODE = True
     DESCRIPTION = (
         "Sign in to Suno with your own account. 'sign in' opens Suno's approval page in your "
-        "browser; the link is also printed in the ComfyUI console."
+        "browser only when no working token is saved; the link is also printed in the ComfyUI console."
     )
 
     @classmethod
@@ -72,7 +84,9 @@ class SunoSignIn:
             oauth.sign_out()
             reset_shared_client()
             text = "Signed out of Suno. Saved tokens were removed."
-        elif action == "sign in":
+        elif action == "sign in" and _has_working_token():
+            text = _status_text()
+        elif action in ("sign in", "sign in again"):
             attempt = oauth.start_login(open_browser=open_browser)
             attempt.wait(timeout_seconds)
             reset_shared_client()
