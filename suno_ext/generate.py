@@ -212,8 +212,11 @@ class SunoGenerateSimple:
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
         args["idempotency_key"] = idempotency_key(args, run_number)
+        print(f"[Suno] Generate: creating songs (run_number {run_number})")
         result = shared_client().call_tool("audio-create", args)
         ids = extract_clip_ids(result)
+        print(f"[Suno] Generate: clip ids {ids}"
+              + (" (replayed, no new charge)" if result.get("idempotency_replayed") else ""))
         raw = json.dumps(result, indent=2, ensure_ascii=False)
         text = f"Created {len(ids)} song(s): {', '.join(ids)}"
         return {"ui": {"text": [text]},
@@ -240,6 +243,7 @@ class SunoWait:
     OUTPUT_NODE = True
 
     def run(self, clip_ids: str, until: str, max_wait_seconds: int):
+        print(f"[Suno] Wait: waiting until {until} for {clip_ids}")
         ids = split_ids(clip_ids)
         if not ids:
             raise SunoError("No clip ids given.")
@@ -275,6 +279,7 @@ class SunoLoadAudio:
     CATEGORY = CATEGORY
 
     def run(self, clip_id: str, format: str, allow_download_credit: bool):
+        print(f"[Suno] Load Audio: fetching {clip_id} as {format}")
         ids = split_ids(clip_id)
         if not ids:
             raise SunoError("No clip id given.")
