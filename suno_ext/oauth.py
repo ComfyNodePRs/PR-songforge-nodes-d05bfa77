@@ -65,7 +65,7 @@ MOZART = Provider(
     "https://api.mozartai.com/mcp",
     "https://api.mozartai.com/.well-known/oauth-protected-resource",
     "account:read library:read library:write generate credits:spend download uploads:write",
-    "ComfyUI Suno Extension (Mozart)",
+    "ComfyUI Music Nodes",  # Mozart refuses names that contain "Mozart"
     "mozart_mcp.json",
     "Mozart Sign In",
 )
@@ -177,9 +177,11 @@ def ensure_client(meta: dict[str, Any], port: int, session: requests.Session | N
         if res.status_code != 400:
             break
     if res is None or res.status_code not in (200, 201):
-        raise AuthError(f"{p.name} refused app registration ({'; '.join(reasons)[:600]}). "
-                        f"Redirect address sent: {uri}. Set SUNO_OAUTH_HOST=127.0.0.1 and restart "
-                        "ComfyUI to try the other loopback form.")
+        hint = ""
+        if "redirect" in " ".join(reasons).lower():
+            hint = (f" Redirect address sent: {uri}. Set SUNO_OAUTH_HOST=127.0.0.1 and restart "
+                    "ComfyUI to try the other loopback form.")
+        raise AuthError(f"{p.name} refused app registration ({'; '.join(dict.fromkeys(reasons))[:600]}).{hint}")
     data = res.json()
     client_id = data.get("client_id")
     if not client_id:

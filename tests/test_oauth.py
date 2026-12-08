@@ -189,3 +189,7 @@ def test_registration_retries_with_fewer_fields_and_reports_reason():
     with pytest.raises(oauth.AuthError, match="invalid_redirect_uri"):
         oauth.ensure_client(AS_META, 8765, http2, p=oauth.MOZART)
     assert len(http2.posts) == 3
+
+
+def test_mozart_client_name_does_not_claim_to_be_mozart():
+    assert "mozart" not in oauth.MOZART.client_name.lower()
