@@ -553,3 +553,24 @@ def test_interruptible_sleep_checks_comfyui(monkeypatch):
     monkeypatch.setattr(mc, "check_interrupted", lambda: seen.append(1))
     mc.interruptible_sleep(0)
     assert seen == [1]
+
+
+def test_instrument_loop_body_and_key(use):
+    r = use({("POST", "stems"): lambda kw: (ok({"dry_run": True, "job": None, "estimate": {
+        "credits_required": 33, "balance": 500}}, 202) if kw["json"].get("dry_run")
+        else ok({"job": job(kind="stem", jid="l1")}, 202))})
+    out = mz.MozartInstrumentLoop().run("bass", "16", 128, "F#", "minor", 3, prompt="acid, squelchy 303")
+    assert out["result"][3] == "l1" and "30 s (16 bars at 128 BPM)" in out["ui"]["text"][0]
+    kw = r.real_posts("stems")[0]
+    assert kw["json"] == {"instrument": "bass", "bars": 16, "bpm": 128, "key": "F#", "key_mode": "minor",
+                          "model": "mozart-stem-1", "prompt": "acid, squelchy 303"}
+    assert kw["headers"]["idempotency-key"] == mc.idempotency_key("stems", kw["json"], 3)
+    assert mz.loop_seconds(8, 120) == 16
+
+
+def test_instrument_loop_guard_blocks_long_loops(use):
+    r = use({("POST", "stems"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {
+        "credits_required": 99, "balance": 500}}, 202)})
+    with pytest.raises(mc.MozartError, match="max_credits"):
+        mz.MozartInstrumentLoop().run("pad", "64", 60, "C", "major", 1)
+    assert r.real_posts("stems") == []

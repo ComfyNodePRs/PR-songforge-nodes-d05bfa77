@@ -376,6 +376,70 @@ class MozartGenerate:
         return out
 
 
+LOOP_INSTRUMENTS = ["drums", "bass", "keys", "guitar", "synth", "strings", "pad", "vocal_chops", "other"]
+LOOP_KEYS = ["C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"]
+
+
+def loop_seconds(bars: int, bpm: int) -> float:
+    """Length of a 4/4 loop: bars x 4 beats x 60 / bpm."""
+    return int(bars) * 4 * 60 / int(bpm)
+
+
+class MozartInstrumentLoop:
+    """Make a solo instrument loop in a key and tempo, cut on the bar (mozart-stem-1).
+    Spends credits: 33 per started minute of loop (8 bars at 120 BPM = 16 s = 33)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "instrument": (LOOP_INSTRUMENTS, {"default": "drums"}),
+                "bars": (["8", "16", "32", "64"], {"default": "8", "tooltip": "Bars of 4/4."}),
+                "bpm": ("INT", {"default": 120, "min": 60, "max": 200}),
+                "key": (LOOP_KEYS, {"default": "C"}),
+                "key_mode": (["major", "minor"], {"default": "minor"}),
+                "run_number": RUN_NUMBER_INPUT,
+            },
+            "optional": {
+                "prompt": ("STRING", {"multiline": True, "default": "",
+                                      "tooltip": "Genre, mood, playing and sound. Max 1000 characters."}),
+                "title": ("STRING", {"default": ""}),
+                "dry_run": DRY_RUN,
+                "has_key": HAS_KEY,
+                "max_credits": max_credits_input(66),
+                "project_id": PROJECT_INPUT,
+            },
+        }
+
+    RETURN_TYPES = JOB_TYPES
+    RETURN_NAMES = JOB_NAMES
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Makes 2 loops of one instrument in your key and tempo, cut exactly on the bar so they "
+                   "repeat cleanly. Load them with Mozart Load Audio.")
+
+    def run(self, instrument: str, bars: str, bpm: int, key: str, key_mode: str, run_number: int,
+            prompt: str = "", title: str = "", dry_run: bool = False, has_key: bool | None = None,
+            max_credits: int = 66, project_id: str = ""):
+        prompt = _clean(prompt)
+        _check_len("Prompt", prompt, 1000)
+        body: dict[str, Any] = {"instrument": instrument, "bars": int(bars), "bpm": int(bpm), "key": key,
+                                "key_mode": key_mode, "model": "mozart-stem-1"}
+        if prompt:
+            body["prompt"] = prompt
+        if _clean(title):
+            body["title"] = _clean(title)[:200]
+        if _clean(project_id):
+            body["project_id"] = _clean(project_id)
+        if dry_run:
+            body["dry_run"] = True
+        out = start_job("stems", body, run_number, "Instrument Loop", max_credits=max_credits)
+        secs = loop_seconds(int(bars), int(bpm))
+        out["ui"]["text"] = [out["ui"]["text"][0] + f"\nLoop length: {secs:g} s ({bars} bars at {bpm} BPM)."]
+        return out
+
+
 class MozartWait:
     """Wait until a Mozart job has finished. Free."""
 
@@ -857,6 +921,7 @@ NODE_CLASS_MAPPINGS = {
     "MozartApiKey": MozartApiKey,
     "MozartAccount": MozartAccount,
     "MozartGenerate": MozartGenerate,
+    "MozartInstrumentLoop": MozartInstrumentLoop,
     "MozartWait": MozartWait,
     "MozartLoadAudio": MozartLoadAudio,
     "MozartCover": MozartCover,
@@ -869,6 +934,7 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MozartApiKey": "Mozart API Key",
     "MozartAccount": "Mozart Account",
     "MozartGenerate": "Mozart Generate",
+    "MozartInstrumentLoop": "Mozart Instrument Loop",
     "MozartWait": "Mozart Wait",
     "MozartLoadAudio": "Mozart Load Audio",
     "MozartCover": "Mozart Cover",

@@ -55,7 +55,7 @@ The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https:
 
 Two more guards:
 
-- **`max_credits`** on every paid node. Above 0, the node first asks Mozart for the price (free) and stops without spending if it costs more, or more than your balance. Edit Section and Stems, which are priced by song length, default to 100; the others default to 0 (no check). For a hard daily cap, set a credit limit on the key in Mozart's dashboard as well.
+- **`max_credits`** on every paid node. Above 0, the node first asks Mozart for the price (free) and stops without spending if it costs more, or more than your balance. Edit Section and Stems, which are priced by song length, default to 100, and Instrument Loop to 66; the others default to 0 (no check). For a hard daily cap, set a credit limit on the key in Mozart's dashboard as well.
 - **Replay window.** Mozart only promises the free replay for 24 hours. When you rerun an old workflow on a later day, change `run_number` first. If Mozart refuses an old key, the node tells you to do that.
 
 Limits that a wait can't fix (daily limits, a key's daily credit limit, a full project) stop the node at once and show when the limit resets. Short rate limits, a busy project and "too many jobs at once" are retried with the same key. Pressing Cancel in ComfyUI stops any Mozart wait.
@@ -67,6 +67,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart API Key** | Saves a pasted API key (then empties the box), shows which key is in use, or removes it. Its `has_key` output goes into the paid Mozart nodes so it runs first. | No |
 | **Mozart Account** | Shows your account, plan, available credits, today's spend and per-operation costs. | No |
 | **Mozart Generate** | A prompt plus optional lyrics and title. `duration_seconds` is only sent to models that take a length; hans-2 picks its own, and the price is per request either way. Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
+| **Mozart Instrument Loop** | Two solo loops of one instrument (drums, bass, keys, guitar, synth, strings, pad, vocal chops, other) in your key and tempo, 8-64 bars of 4/4 at 60-200 BPM, cut exactly on the bar so they repeat cleanly. Load them with Mozart Load Audio. | **Yes**, 33 per started minute of loop (8 bars at 120 BPM = 16 s = 33) |
 | **Mozart Wait** | Waits for one or more jobs (any number of ids) to finish and shows their status and charge. | No |
 | **Mozart Load Audio** | Waits for a song, downloads it, loads it as `AUDIO`, saves it to `output/mozart` and shows a player. Use mp3 or wav (44.1 kHz, 16-bit); Mozart serves flac and m4a only for mastered songs, so other songs fall back to wav. | No |
 | **Mozart Cover** | Restyles a song and keeps its melody (`hans-2-cover`), with optional lyrics, prompt strength and variation. | **Yes**, 27 per run |
@@ -90,6 +91,21 @@ Example workflows:
 - `08-mozart-lyrics-to-song.json`: Lyrics writes the words and title, Generate sings them, then Load Audio and the song's cover art.
 - `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
 - `10-mozart-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
+- `11-mozart-instrument-loop.json`: an 8-bar techno drum loop at 124 BPM in A minor, both takes loaded as wav. `dry_run` is on until you turn it off (33 credits).
+
+### Mozart troubleshooting
+
+| Message or code | What it means | What to do |
+| --- | --- | --- |
+| `PUBLIC_API_CREDITS_REQUIRED` | The REST API needs an API plan or prepaid API credits. | Get an API plan or credits at mozartai.com/developers/pricing. |
+| `INSUFFICIENT_CREDITS` | Not enough credits. Nothing was started. | Check Mozart Account; top up. |
+| `limit_reached`, `PUBLIC_API_DAILY_LIMIT_REACHED` | A daily limit is used up. | The node shows when it resets. Mozart Limits lists them all. |
+| `PUBLIC_API_KEY_CREDIT_LIMIT_REACHED` | The key's own daily credit limit is reached. | Raise it in Mozart's dashboard, or wait for the reset. |
+| `PUBLIC_API_IDEMPOTENCY_KEY_REUSED` | This `run_number` was used before with other inputs, or over 24 hours ago. | Change `run_number`. |
+| `content_refused` (422) | The prompt or lyrics name a real artist or song, or match an existing song. | Describe the sound instead. |
+| `... would cost N credits, more than max_credits` | The spend guard stopped the node; nothing was spent. | Raise `max_credits` if the price is fine. |
+| `needs a song from your Mozart library, not an uploaded file` | Stems, Load Audio, Song Info and Cover Art only work on library songs. | Cover, Edit Section and MIDI take uploads. |
+| `A cover of an uploaded file needs lyrics, or instrumental turned on` | Mozart can't reuse the words of an uploaded file. | Add lyrics, or turn on `instrumental`. |
 
 If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
 
@@ -142,4 +158,5 @@ python -m pytest -q
 2. Simple-mode generation, wait/retrieve, and load audio into ComfyUI `AUDIO`.
 3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide.
 4. Extend, cover and stems nodes, and Comfy Registry publishing. The Ace Data Cloud backend option comes later.
-5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI. *(this release)*
+5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI.
+6. Mozart hardening (spend guard, limit handling), free helper nodes (lyrics, library, cover art, limits), uploads and instrument loops. *(this release)*

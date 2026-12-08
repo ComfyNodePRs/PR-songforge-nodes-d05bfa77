@@ -226,6 +226,20 @@ def mozart_upload():
     w.dump(ROOT / "examples" / "10-mozart-upload-cover-midi.json")
 
 
+def mozart_loop():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    loop = w.node("MozartInstrumentLoop", (0, 220), {
+        "instrument": "drums", "bars": "8", "bpm": 124, "key": "A", "key_mode": "minor",
+        "prompt": "Tight minimal techno groove, punchy kick, crisp hats", "dry_run": True}, (400, 420))
+    w.link(key, "has_key", loop, "has_key")
+    a = w.node("MozartLoadAudio", (460, 0), {"song": 1, "format": "wav"}, (340, 220))
+    b = w.node("MozartLoadAudio", (460, 280), {"song": 2, "format": "wav"}, (340, 220))
+    w.link(loop, "song_ids", a, "song_id")
+    w.link(loop, "song_ids", b, "song_id")
+    w.dump(ROOT / "examples" / "11-mozart-instrument-loop.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -237,4 +251,5 @@ if __name__ == "__main__":
     mozart_lyrics_song()
     mozart_library()
     mozart_upload()
+    mozart_loop()
     print("ok")
