@@ -192,12 +192,12 @@ If you can't drag a workflow file onto the canvas, copy the `examples/suno` and 
 
 ```bat
 cd E:\ComfyUI\ComfyUI-Installs\<your install>\ComfyUI\custom_nodes
-git clone https://github.com/KennethEhmsen/ComfyUI_Suno_Extension.git
-cd ComfyUI_Suno_Extension
+git clone https://github.com/KennethEhmsen/songforge-nodes.git
+cd songforge-nodes
 ..\..\..\python_embeded\python.exe -m pip install -r requirements.txt
 ```
 
-If your install isn't the portable build, use whichever Python runs ComfyUI. Then restart ComfyUI.
+If your install isn't the portable build, use whichever Python runs ComfyUI. Then restart ComfyUI. The folder is named `songforge-nodes`, the same name a Registry or Manager install uses, so a later install from the Registry replaces this one instead of loading the nodes twice. Nothing in the code depends on the folder name.
 
 ## First run
 
