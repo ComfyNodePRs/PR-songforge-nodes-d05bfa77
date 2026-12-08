@@ -161,13 +161,15 @@ def fetch_bytes(url: str, http=None) -> bytes:
         raise SunoError(f"Audio download failed ({type(exc).__name__}).") from None
 
 
-def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate") -> dict[str, Any]:
-    """Call audio-create with a stable idempotency key; return ComfyUI's ui/result dict."""
+def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate",
+                 tool: str = "audio-create") -> dict[str, Any]:
+    """Call a creation tool with a stable idempotency key; return ComfyUI's ui/result dict."""
     args = dict(args)
-    args["idempotency_key"] = idempotency_key(args, run_number)
+    args["idempotency_key"] = idempotency_key({"tool": tool, **args}, run_number) \
+        if tool != "audio-create" else idempotency_key(args, run_number)
     print(f"[Suno] {label}: creating songs (run_number {run_number})")
     try:
-        result = shared_client().call_tool("audio-create", args)
+        result = shared_client().call_tool(tool, args)
     except MCPError as exc:
         msg = str(exc)
         if "403" in msg or "advanced" in msg.lower() or "grant" in msg.lower():
@@ -182,6 +184,18 @@ def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate")
     return {"ui": {"text": [text]},
             "result": (",".join(ids), ids[0], ids[1] if len(ids) > 1 else "", raw)}
 
+
+def pick_id(clip_ids: str, song: int) -> str:
+    ids = split_ids(clip_ids)
+    if not ids:
+        raise SunoError("No clip id given.")
+    return ids[min(max(int(song), 1), len(ids)) - 1]
+
+
+RUN_NUMBER_FIXED = ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
+                            "control_after_generate": "fixed",
+                            "tooltip": "Same inputs + same number = same result, no new charge. "
+                                       "Change it (or set the control to 'increment') for a new one."})
 
 RUN_NUMBER_INPUT = ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
                             "control_after_generate": "increment",
@@ -332,7 +346,7 @@ class SunoLoadAudio:
                     "tooltip": "If Suno says this download costs a download credit, only proceed when on."}),
             },
             "optional": {
-                "song": ("INT", {"default": 1, "min": 1, "max": 12,
+                "song": ("INT", {"default": 1, "min": 1, "max": 24,
                                  "tooltip": "Which song when several ids come in (Suno makes 2 per run)."}),
                 "save_file": ("BOOLEAN", {"default": True,
                                           "tooltip": "Save the song to output/suno and show a player on this node."}),

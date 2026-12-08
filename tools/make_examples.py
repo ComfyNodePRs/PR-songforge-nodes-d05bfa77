@@ -111,8 +111,40 @@ def builders():
     w.dump(ROOT / "examples" / "03-custom-song-builders.json")
 
 
+def extend():
+    w = WF()
+    gen = w.node("SunoGenerateSimple", (0, 0), {
+        "description": "A warm lo-fi hip hop beat for late-night study", "instrumental": True}, (380, 320))
+    ext = w.node("SunoExtend", (440, 0), {"song": 1, "style": "add a mellow piano solo"}, (380, 520))
+    full = w.node("SunoFullSong", (880, 0), {"song": 1}, (300, 120))
+    a = w.node("SunoLoadAudio", (1240, 0), {"song": 1}, (340, 220))
+    w.link(gen, "clip_ids", ext, "clip_id")
+    w.link(ext, "clip_ids", full, "clip_id")
+    w.link(full, "clip_id", a, "clip_id")
+    w.dump(ROOT / "examples" / "04-extend-to-full-song.json")
+
+
+def stems():
+    w = WF()
+    gen = w.node("SunoGenerateSimple", (0, 0), {
+        "description": "An upbeat synthwave song about driving through a neon city at night"}, (380, 320))
+    st = w.node("SunoStems", (440, 0), {"song": 1, "mode": "two"}, (360, 260))
+    pv = w.node("SunoPickStem", (860, 0), {"part": "vocals", "take": 1}, (300, 130))
+    pi = w.node("SunoPickStem", (860, 200), {"part": "instrumental", "take": 1}, (300, 130))
+    a = w.node("SunoLoadAudio", (1220, 0), {"song": 1}, (340, 220))
+    b = w.node("SunoLoadAudio", (1220, 280), {"song": 1}, (340, 220))
+    w.link(gen, "clip_ids", st, "clip_id")
+    w.link(st, "stems_json", pv, "stems_json")
+    w.link(st, "stems_json", pi, "stems_json")
+    w.link(pv, "clip_id", a, "clip_id")
+    w.link(pi, "clip_id", b, "clip_id")
+    w.dump(ROOT / "examples" / "05-stems.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
     builders()
+    extend()
+    stems()
     print("ok")
