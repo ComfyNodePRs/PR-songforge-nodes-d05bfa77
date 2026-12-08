@@ -1,85 +1,118 @@
 {
-  "id": "e2fe6cd4-e02c-5d56-89b8-e1e5dac879dd",
+  "id": "0e42a4e1-61bf-5085-966d-4c7185ef2c82",
   "revision": 0,
   "last_node_id": 3,
   "last_link_id": 2,
   "nodes": [
     {
       "id": 1,
-      "type": "SunoLibrary",
+      "type": "SunoMIDIUpload",
       "pos": [
         0,
         0
       ],
       "size": [
-        380,
-        360
+        360,
+        120
       ],
       "flags": {},
       "order": 0,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "source",
-          "name": "source",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "source"
-          }
-        },
-        {
-          "localized_name": "query",
-          "name": "query",
+          "localized_name": "midi_path",
+          "name": "midi_path",
           "type": "STRING",
           "link": null,
           "widget": {
-            "name": "query"
+            "name": "midi_path"
           }
-        },
+        }
+      ],
+      "outputs": [
         {
-          "localized_name": "limit",
-          "name": "limit",
-          "type": "INT",
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
+          "type": "STRING",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoMIDIUpload"
+      },
+      "widgets_values": [
+        "my-melody.mid"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "SunoGenerateSimple",
+      "pos": [
+        420,
+        0
+      ],
+      "size": [
+        380,
+        420
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "description",
+          "name": "description",
+          "type": "STRING",
           "link": null,
           "widget": {
-            "name": "limit"
+            "name": "description"
           }
         },
         {
-          "localized_name": "pick",
-          "name": "pick",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "pick"
-          }
-        },
-        {
-          "localized_name": "origin",
-          "name": "origin",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "origin"
-          }
-        },
-        {
-          "localized_name": "visibility",
-          "name": "visibility",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "visibility"
-          }
-        },
-        {
-          "localized_name": "only_liked",
-          "name": "only_liked",
+          "localized_name": "instrumental",
+          "name": "instrumental",
           "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "only_liked"
+            "name": "instrumental"
+          }
+        },
+        {
+          "localized_name": "run_number",
+          "name": "run_number",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "run_number"
+          }
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "title"
           }
         },
         {
@@ -92,34 +125,69 @@
           }
         },
         {
-          "localized_name": "refresh",
-          "name": "refresh",
-          "type": "INT",
+          "localized_name": "duration_strict",
+          "name": "duration_strict",
+          "type": "COMBO",
           "link": null,
           "widget": {
-            "name": "refresh"
+            "name": "duration_strict"
           }
+        },
+        {
+          "localized_name": "duration_guidance",
+          "name": "duration_guidance",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_guidance"
+          }
+        },
+        {
+          "localized_name": "dry_run",
+          "name": "dry_run",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "dry_run"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
+          "type": "STRING",
+          "link": 1
         }
       ],
       "outputs": [
-        {
-          "localized_name": "clip_id",
-          "name": "clip_id",
-          "type": "STRING",
-          "links": [
-            1,
-            2
-          ]
-        },
         {
           "localized_name": "clip_ids",
           "name": "clip_ids",
           "type": "STRING",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "clip_id_1",
+          "name": "clip_id_1",
+          "type": "STRING",
           "links": null
         },
         {
-          "localized_name": "list",
-          "name": "list",
+          "localized_name": "clip_id_2",
+          "name": "clip_id_2",
           "type": "STRING",
           "links": null
         },
@@ -131,114 +199,28 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoLibrary"
+        "Node name for S&R": "SunoGenerateSimple"
       },
       "widgets_values": [
-        "my songs",
-        "",
-        10,
-        1,
-        "any",
-        "any",
+        "A synthwave track that plays my melody",
         false,
+        1,
+        "fixed",
         "",
-        0
-      ]
-    },
-    {
-      "id": 2,
-      "type": "SunoSongInfo",
-      "pos": [
-        440,
-        0
-      ],
-      "size": [
-        340,
-        200
-      ],
-      "flags": {},
-      "order": 1,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "clip_id",
-          "name": "clip_id",
-          "type": "STRING",
-          "link": 1
-        },
-        {
-          "localized_name": "song",
-          "name": "song",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "song"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "clip_id",
-          "name": "clip_id",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "title",
-          "name": "title",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "lyrics",
-          "name": "lyrics",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "style",
-          "name": "style",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "duration",
-          "name": "duration",
-          "type": "FLOAT",
-          "links": null
-        },
-        {
-          "localized_name": "song_url",
-          "name": "song_url",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "cover_image",
-          "name": "cover_image",
-          "type": "IMAGE",
-          "links": null
-        },
-        {
-          "localized_name": "raw_json",
-          "name": "raw_json",
-          "type": "STRING",
-          "links": null
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "SunoSongInfo"
-      },
-      "widgets_values": [
-        1
+        0,
+        "",
+        "",
+        "auto",
+        "auto",
+        true
       ]
     },
     {
       "id": 3,
       "type": "SunoLoadAudio",
       "pos": [
-        440,
-        260
+        860,
+        0
       ],
       "size": [
         340,
@@ -322,12 +304,12 @@
       1,
       0,
       2,
-      0,
+      12,
       "STRING"
     ],
     [
       2,
-      1,
+      2,
       0,
       3,
       0,

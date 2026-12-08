@@ -37,6 +37,10 @@ class Router:
     def posts(self, path):
         return [kw for m, p, kw in self.calls if m == "POST" and p == path]
 
+    def real_posts(self, path):
+        """POSTs that can start a job (not the free price checks)."""
+        return [kw for kw in self.posts(path) if not kw["json"].get("dry_run")]
+
 
 def job(status="queued", kind="song", jid="j1", **extra):
     return {"id": jid, "object": "job", "kind": kind, "status": status, "song_ids": ["s1", "s2"],
@@ -294,7 +298,7 @@ def test_edit_section_body(use):
     r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready", "duration_seconds": 100}),
              ("POST", "inpaints"): lambda kw: ok({"job": job(kind="inpaint", jid="i1")}, 202)})
     mz.MozartEditSection().run("s1", 1, 30.0, 45.0, 2, prompt="add a sax solo")
-    kw = r.posts("inpaints")[0]
+    kw = r.real_posts("inpaints")[0]
     assert kw["json"] == {"source_song_id": "s1", "start_seconds": 30.0, "end_seconds": 45.0,
                           "prompt": "add a sax solo"}
     assert kw["headers"]["idempotency-key"] == mc.idempotency_key("inpaints", kw["json"], 2)
@@ -319,7 +323,7 @@ def test_stems_then_load_stem(use, monkeypatch, tmp_path):
     out = mz.MozartStems().run("s1", 1, "twoStem", 1, 600)
     stems_json, labels, summary = out["result"]
     assert labels == "Vocals,Backing Vocals,Instrumental" and "69 credits" in summary
-    kw = r.posts("songs/s1/stems")[0]
+    kw = r.real_posts("songs/s1/stems")[0]
     assert kw["json"] == {"mode": "twoStem"}
     assert kw["headers"]["idempotency-key"] == mc.idempotency_key("songs/s1/stems", {"mode": "twoStem"}, 1)
 
@@ -399,3 +403,153 @@ def test_stems_uses_full_job_when_wait_reply_is_short(use):
          ("POST", "jobs/wait"): lambda kw: ok({"jobs": [short], "all_settled": True}),
          ("GET", "jobs/st3"): lambda kw: ok(full)})
     assert mz.MozartStems().run("s1", 1, "twoStem", 1, 600)["result"][1] == "Vocals,Instrumental"
+
+
+# ------------------------------------------------------- hardening (PR 1)
+
+def _err(status, code, etype, **details):
+    return FakeResponse(status, {"error": {"type": etype, "code": code, "message": code.lower(),
+                                           "request_id": "req_9", "details": details}}, headers={})
+
+
+def test_daily_limit_is_not_retried_and_shows_reset():
+    sleeps = []
+    r = Router({("POST", "songs"): [_err(429, "PUBLIC_API_DAILY_LIMIT_REACHED", "limit_reached",
+                                         resets_at="2026-12-09T00:00:00Z")]})
+    c = mc.MozartClient("k" * 20, http=r, sleep=sleeps.append)
+    with pytest.raises(mc.MozartError) as e:
+        c.post("songs", {}, idem="abc")
+    assert len(r.calls) == 1 and sleeps == []
+    assert "2026-12-09T00:00:00Z" in str(e.value) and e.value.type == "limit_reached"
+
+
+def test_concurrency_limit_waits_and_retries_with_same_key():
+    sleeps = []
+    r = Router({("POST", "songs"): [_err(429, "PUBLIC_API_CONCURRENCY_LIMIT_REACHED", "limit_reached"),
+                                    ok({"job": job()}, 202)]})
+    c = mc.MozartClient("k" * 20, http=r, sleep=sleeps.append)
+    assert c.post("songs", {}, idem="abc")["job"]["id"] == "j1"
+    assert sleeps == [20.0] and [kw["headers"]["idempotency-key"] for kw in r.posts("songs")] == ["abc", "abc"]
+
+
+def test_project_busy_and_request_in_progress_are_retried():
+    r = Router({("POST", "songs"): [_err(429, "PUBLIC_API_PROJECT_BUSY", "rate_limited", retry_after_seconds=1),
+                                    _err(409, "PUBLIC_API_IDEMPOTENCY_REQUEST_IN_PROGRESS", "conflict"),
+                                    ok({"job": job()}, 202)]})
+    c = mc.MozartClient("k" * 20, http=r, sleep=lambda s: None)
+    assert c.post("songs", {}, idem="abc")["job"]["id"] == "j1" and len(r.calls) == 3
+
+
+def test_plain_hints_for_common_codes():
+    for status, code, etype, words in (
+            (402, "PUBLIC_API_CREDITS_REQUIRED", "insufficient_credits", "API plan"),
+            (409, "PUBLIC_API_IDEMPOTENCY_KEY_REUSED", "conflict", "Change run_number"),
+            (422, "GENERATION_INPUT_NAMES_REAL_ARTIST", "content_refused", "real artist"),
+            (401, "PUBLIC_API_KEY_REVOKED", "authentication", "revoked")):
+        r = Router({("POST", "songs"): [_err(status, code, etype)]})
+        with pytest.raises(mc.MozartError) as e:
+            mc.MozartClient("k" * 20, http=r, sleep=lambda s: None).post("songs", {}, idem="abc")
+        assert words in str(e.value) and "req_9" in str(e.value) and len(r.calls) == 1
+
+
+def test_load_audio_falls_back_to_wav_for_unmastered_songs(use, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready", "title": "T"}),
+             ("POST", "songs/s1/download"): [
+                 _err(409, "PUBLIC_API_CONFLICT", "conflict"),
+                 ok({"url": "https://cdn.example/s1.wav"})]})
+    monkeypatch.setattr(mz, "fetch_bytes", lambda url: _wav_bytes())
+    out = mz.MozartLoadAudio().run("s1", "flac")
+    assert [kw["json"]["format"] for kw in r.posts("songs/s1/download")] == ["flac", "wav"]
+    assert out["ui"]["audio"][0]["filename"].endswith(".wav")
+    assert "m4a" in mz.MozartLoadAudio.INPUT_TYPES()["required"]["format"][0]
+
+
+def test_max_credits_refuses_expensive_job_before_spending(use):
+    r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready", "duration_seconds": 400}),
+             ("POST", "inpaints"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {
+                 "credits_required": 231, "balance": 1000, "balance_after": 769}}, 202)})
+    with pytest.raises(mc.MozartError, match="231 credits, more than max_credits"):
+        mz.MozartEditSection().run("s1", 1, 30.0, 45.0, 1, prompt="sax")
+    assert r.real_posts("inpaints") == []
+    assert r.posts("inpaints")[0]["headers"]["idempotency-key"].startswith("dry-")
+
+
+def test_max_credits_refuses_above_balance(use):
+    r = use({("POST", "songs"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {
+        "credits_required": 25, "balance": 10, "balance_after": -15}}, 202)})
+    with pytest.raises(mc.MozartError, match="balance is 10"):
+        mz.MozartGenerate().run("x", False, 1, max_credits=50)
+    assert r.real_posts("songs") == []
+
+
+def test_max_credits_allows_cheap_job_and_zero_skips_check(use):
+    def songs(kw):
+        if kw["json"].get("dry_run"):
+            return ok({"dry_run": True, "job": None, "estimate": {"credits_required": 25, "balance": 100}}, 202)
+        return ok({"job": job()}, 202)
+    r = use({("POST", "songs"): songs})
+    mz.MozartGenerate().run("x", False, 1, max_credits=30)
+    assert len(r.posts("songs")) == 2 and len(r.real_posts("songs")) == 1
+    mz.MozartGenerate().run("x", False, 2)
+    assert len(r.posts("songs")) == 3  # max_credits 0: no price check
+
+
+def test_full_project_is_retried_without_project_id(use):
+    r = use({("POST", "songs"): [_err(429, "PUBLIC_API_PROJECT_SONG_LIMIT_REACHED", "limit_reached"),
+                                 ok({"job": job()}, 202)]})
+    mz.MozartGenerate().run("x", False, 1, project_id="p1")
+    first, second = (kw["json"] for kw in r.posts("songs"))
+    assert first["project_id"] == "p1" and "project_id" not in second
+
+
+def test_cover_and_edit_take_project_id_as_last_widget(use):
+    for cls in (mz.MozartCover, mz.MozartEditSection):
+        assert list(cls.INPUT_TYPES()["optional"])[-1] == "project_id"
+    r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready"}),
+             ("POST", "covers"): lambda kw: ok({"job": job(kind="cover", jid="c1")}, 202)})
+    mz.MozartCover().run("s1", 1, "jazz", 1, project_id="p9")
+    assert r.posts("covers")[0]["json"]["project_id"] == "p9"
+
+
+def test_midi_dry_run_starts_nothing(use):
+    r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready"}),
+             ("POST", "midi"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {
+                 "credits_required": 16, "balance": 100, "balance_after": 84}}, 202)})
+    out = mz.MozartMidi().run("s1", 1, 1, 600, dry_run=True)
+    assert "16 credits" in out["ui"]["text"][0] and out["result"][0] == ""
+    assert r.posts("midi")[0]["json"] == {"song_id": "s1", "dry_run": True}
+
+
+def test_wait_handles_more_than_20_jobs(use):
+    def wait(kw):
+        return ok({"jobs": [job("succeeded", jid=j) for j in kw["json"]["job_ids"]], "all_settled": True})
+    r = use({("POST", "jobs/wait"): wait})
+    ids = ",".join(f"j{i}" for i in range(25))
+    mz.MozartWait().run(ids, "complete", 600)
+    assert [len(kw["json"]["job_ids"]) for kw in r.posts("jobs/wait")] == [20, 5]
+
+
+def test_waits_stop_when_comfyui_cancel_is_pressed(use, monkeypatch):
+    class Interrupted(Exception):
+        pass
+
+    calls = []
+
+    def check():
+        calls.append(1)
+        if len(calls) > 1:
+            raise Interrupted()
+
+    monkeypatch.setattr(mc, "check_interrupted", check)
+    use({("POST", "jobs/wait"): lambda kw: ok({"jobs": [job("running")], "all_settled": False,
+                                               "poll_after_seconds": 5})})
+    with pytest.raises(Interrupted):
+        mz.MozartWait().run("j1", "complete", 600)
+
+
+def test_interruptible_sleep_checks_comfyui(monkeypatch):
+    seen = []
+    monkeypatch.setattr(mc, "check_interrupted", lambda: seen.append(1))
+    mc.interruptible_sleep(0)
+    assert seen == [1]

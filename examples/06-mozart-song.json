@@ -216,6 +216,15 @@
           "name": "has_key",
           "type": "BOOLEAN",
           "link": 2
+        },
+        {
+          "localized_name": "max_credits",
+          "name": "max_credits",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_credits"
+          }
         }
       ],
       "outputs": [
@@ -266,7 +275,8 @@
         0,
         "hans-2",
         "",
-        false
+        false,
+        0
       ]
     },
     {

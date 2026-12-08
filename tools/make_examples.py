@@ -180,7 +180,7 @@ def library():
     a = w.node("SunoLoadAudio", (440, 260), {"song": 1}, (340, 220))
     w.link(lib, "clip_id", info, "clip_id")
     w.link(lib, "clip_id", a, "clip_id")
-    w.dump(ROOT / "examples" / "08-library-song.json")
+    w.dump(ROOT / "examples" / "10-library-song.json")
 
 
 def upload_cover():
@@ -191,7 +191,7 @@ def upload_cover():
     a = w.node("SunoLoadAudio", (900, 0), {"song": 1}, (340, 220))
     w.link(up, "clip_id", cov, "clip_id")
     w.link(cov, "clip_ids", a, "clip_id")
-    w.dump(ROOT / "examples" / "09-upload-and-cover.json")
+    w.dump(ROOT / "examples" / "11-upload-and-cover.json")
 
 
 def analyze():
@@ -202,7 +202,7 @@ def analyze():
     q = w.node("SunoListen", (440, 480), {"song": 1}, (360, 260))
     for n in (a, t, q):
         w.link(lib, "clip_id", n, "clip_id")
-    w.dump(ROOT / "examples" / "10-analyze-song.json")
+    w.dump(ROOT / "examples" / "12-analyze-song.json")
 
 
 def more_audio():
@@ -215,7 +215,7 @@ def more_audio():
     b = w.node("SunoLoadAudio", (440, 340), {"song": 1}, (340, 220))
     w.link(snd, "clip_ids", a, "clip_id")
     w.link(sp, "clip_ids", b, "clip_id")
-    w.dump(ROOT / "examples" / "11-sounds-and-speech.json")
+    w.dump(ROOT / "examples" / "13-sounds-and-speech.json")
 
 
 def midi_song():
@@ -226,7 +226,41 @@ def midi_song():
     a = w.node("SunoLoadAudio", (860, 0), {"song": 1}, (340, 220))
     w.link(up, "midi_upload_id", gen, "midi_upload_id")
     w.link(gen, "clip_ids", a, "clip_id")
-    w.dump(ROOT / "examples" / "12-song-from-midi.json")
+    w.dump(ROOT / "examples" / "14-song-from-midi.json")
+
+
+def mozart_lyrics_song():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    lyr = w.node("MozartLyrics", (0, 220), {"prompt": "A hopeful song about the first warm day of spring"}, (380, 260))
+    w.link(key, "has_key", lyr, "has_key")
+    gen = w.node("MozartGenerate", (440, 0), {
+        "prompt": "Bright indie folk, acoustic guitar, hand claps, warm female vocal"}, (400, 520))
+    w.link(key, "has_key", gen, "has_key")
+    w.link(lyr, "lyrics", gen, "lyrics")
+    w.link(lyr, "title", gen, "title")
+    a = w.node("MozartLoadAudio", (900, 0), {"song": 1}, (340, 220))
+    art = w.node("MozartCoverArt", (900, 280), {"song": 1, "mode": "load current"}, (340, 260))
+    prev = w.node("PreviewImage", (1300, 280), {}, (300, 300)) if "PreviewImage" in M else None
+    w.link(gen, "song_ids", a, "song_id")
+    w.link(gen, "song_ids", art, "song_id")
+    if prev:
+        w.link(art, "image", prev, "images")
+    w.dump(ROOT / "examples" / "08-mozart-lyrics-to-song.json")
+
+
+def mozart_library():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    lib = w.node("MozartLibrary", (0, 220), {"source": "api"}, (380, 300))
+    w.link(key, "has_key", lib, "has_key")
+    info = w.node("MozartSongInfo", (440, 0), {}, (360, 240))
+    a = w.node("MozartLoadAudio", (440, 300), {"format": "wav"}, (340, 220))
+    lim = w.node("MozartLimits", (0, 560), {}, (380, 260))
+    w.link(key, "has_key", lim, "has_key")
+    w.link(lib, "song_id", info, "song_id")
+    w.link(lib, "song_id", a, "song_id")
+    w.dump(ROOT / "examples" / "09-mozart-library.json")
 
 
 if __name__ == "__main__":
@@ -242,4 +276,6 @@ if __name__ == "__main__":
     analyze()
     more_audio()
     midi_song()
+    mozart_lyrics_song()
+    mozart_library()
     print("ok")

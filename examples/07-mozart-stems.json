@@ -164,6 +164,15 @@
           "name": "has_key",
           "type": "BOOLEAN",
           "link": 1
+        },
+        {
+          "localized_name": "max_credits",
+          "name": "max_credits",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_credits"
+          }
         }
       ],
       "outputs": [
@@ -213,7 +222,8 @@
         0,
         "hans-2",
         "",
-        false
+        false,
+        0
       ]
     },
     {
@@ -287,6 +297,15 @@
           "name": "has_key",
           "type": "BOOLEAN",
           "link": 3
+        },
+        {
+          "localized_name": "max_credits",
+          "name": "max_credits",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_credits"
+          }
         }
       ],
       "outputs": [
@@ -321,7 +340,8 @@
         1,
         "fixed",
         600,
-        false
+        false,
+        100
       ]
     },
     {

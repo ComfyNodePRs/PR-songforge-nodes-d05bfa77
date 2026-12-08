@@ -1,8 +1,8 @@
 {
-  "id": "70337204-ecf9-5056-909e-b9d2fe83a55c",
+  "id": "8517c6b9-b4a2-52c6-a5eb-39b0c138415f",
   "revision": 0,
-  "last_node_id": 4,
-  "last_link_id": 3,
+  "last_node_id": 3,
+  "last_link_id": 2,
   "nodes": [
     {
       "id": 1,
@@ -108,8 +108,7 @@
           "type": "STRING",
           "links": [
             1,
-            2,
-            3
+            2
           ]
         },
         {
@@ -137,7 +136,7 @@
       "widgets_values": [
         "my songs",
         "",
-        5,
+        10,
         1,
         "any",
         "any",
@@ -148,13 +147,13 @@
     },
     {
       "id": 2,
-      "type": "SunoAnalyze",
+      "type": "SunoSongInfo",
       "pos": [
         440,
         0
       ],
       "size": [
-        360,
+        340,
         200
       ],
       "flags": {},
@@ -175,52 +174,49 @@
           "widget": {
             "name": "song"
           }
-        },
-        {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "max_wait_seconds"
-          }
         }
       ],
       "outputs": [
         {
-          "localized_name": "bpm",
-          "name": "bpm",
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "duration",
+          "name": "duration",
           "type": "FLOAT",
           "links": null
         },
         {
-          "localized_name": "key",
-          "name": "key",
+          "localized_name": "song_url",
+          "name": "song_url",
           "type": "STRING",
           "links": null
         },
         {
-          "localized_name": "time_signature",
-          "name": "time_signature",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "sections",
-          "name": "sections",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "tags",
-          "name": "tags",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "beats_json",
-          "name": "beats_json",
-          "type": "STRING",
+          "localized_name": "cover_image",
+          "name": "cover_image",
+          "type": "IMAGE",
           "links": null
         },
         {
@@ -231,23 +227,22 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoAnalyze"
+        "Node name for S&R": "SunoSongInfo"
       },
       "widgets_values": [
-        1,
-        240
+        1
       ]
     },
     {
       "id": 3,
-      "type": "SunoLyricTiming",
+      "type": "SunoLoadAudio",
       "pos": [
         440,
-        240
+        260
       ],
       "size": [
-        360,
-        200
+        340,
+        220
       ],
       "flags": {},
       "order": 2,
@@ -260,82 +255,22 @@
           "link": 2
         },
         {
-          "localized_name": "song",
-          "name": "song",
-          "type": "INT",
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
           "link": null,
           "widget": {
-            "name": "song"
+            "name": "format"
           }
         },
         {
-          "localized_name": "save_files",
-          "name": "save_files",
+          "localized_name": "allow_download_credit",
+          "name": "allow_download_credit",
           "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "save_files"
+            "name": "allow_download_credit"
           }
-        },
-        {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "max_wait_seconds"
-          }
-        }
-      ],
-      "outputs": [
-        {
-          "localized_name": "srt",
-          "name": "srt",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "lrc",
-          "name": "lrc",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "words_json",
-          "name": "words_json",
-          "type": "STRING",
-          "links": null
-        }
-      ],
-      "properties": {
-        "Node name for S&R": "SunoLyricTiming"
-      },
-      "widgets_values": [
-        1,
-        true,
-        240
-      ]
-    },
-    {
-      "id": 4,
-      "type": "SunoListen",
-      "pos": [
-        440,
-        480
-      ],
-      "size": [
-        360,
-        260
-      ],
-      "flags": {},
-      "order": 3,
-      "mode": 0,
-      "inputs": [
-        {
-          "localized_name": "clip_id",
-          "name": "clip_id",
-          "type": "STRING",
-          "link": 3
         },
         {
           "localized_name": "song",
@@ -347,45 +282,37 @@
           }
         },
         {
-          "localized_name": "question",
-          "name": "question",
-          "type": "STRING",
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "question"
-          }
-        },
-        {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "max_wait_seconds"
+            "name": "save_file"
           }
         }
       ],
       "outputs": [
         {
-          "localized_name": "answer",
-          "name": "answer",
-          "type": "STRING",
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
           "links": null
         },
         {
-          "localized_name": "answer_json",
-          "name": "answer_json",
+          "localized_name": "title",
+          "name": "title",
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoListen"
+        "Node name for S&R": "SunoLoadAudio"
       },
       "widgets_values": [
+        "mp3",
+        false,
         1,
-        "Describe the genre, mood, instruments and vocals. End with a JSON block with bpm, key and mood.",
-        240
+        true
       ]
     }
   ],
@@ -403,14 +330,6 @@
       1,
       0,
       3,
-      0,
-      "STRING"
-    ],
-    [
-      3,
-      1,
-      0,
-      4,
       0,
       "STRING"
     ]
