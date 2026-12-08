@@ -157,6 +157,20 @@ Example workflows:
 - `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
 - `15-mozart-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
 - `16-mozart-instrument-loop.json`: an 8-bar techno drum loop at 124 BPM in A minor, both takes loaded as wav. `dry_run` is on until you turn it off (33 credits).
+- `17-mozart-mcp-song.json`: Mozart Sign In (MCP), then MCP Generate with a female voice and the strength sliders, and MCP Load Audio for both songs. `dry_run` is on until you turn it off.
+
+### Mozart through MCP (account sign-in, plan credits)
+
+The **Mozart MCP** nodes (category `Mozart/MCP (plan credits)`) talk to Mozart's MCP server, `https://api.mozartai.com/mcp`, instead of the REST API. You sign in with your Mozart account in the browser, like Suno Sign In, and they spend your Mozart plan credits (Creator plan or higher), not API credits, so no API key is needed. The sign-in is saved to `ComfyUI/user/suno/mozart_mcp.json`, separate from Suno's.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Mozart Sign In (MCP)** | Signs in to Mozart in your browser (OAuth), shows the account and credit balance, or signs out. Its `signed_in` output goes into the other MCP nodes so it runs first. | No |
+| **Mozart MCP Generate** | `create_song` with the inputs only MCP offers: `vocal_gender` (male, female, neutral), `prompt_strength`, `lyrics_strength` and `creative_variation` (-1 = Mozart decides). `dry_run` is on by default and only shows the price. Sends an idempotency key from the inputs and `run_number`, so a re-run with the same inputs charges nothing. | **Yes**, plan credits |
+| **Mozart MCP Load Audio** | Gets a download link for a song and loads it as `AUDIO` (mp3 or wav), saved to `output/mozart`. | No |
+| **Mozart MCP Tool** | Calls one of the free tools (whoami, get_credit_balance, get_limits, list_songs, get_song, get_job, estimate_cost and more) with JSON arguments, or lists every tool with its inputs. Paid tools are refused here. | No |
+
+Mozart doesn't publish exact input schemas for its MCP tools, so the nodes read them from the server each session and send only the arguments a tool takes; anything left out is named in the node's text. The song ids from MCP Generate also work in the REST nodes if you have an API key.
 
 ### Mozart troubleshooting
 

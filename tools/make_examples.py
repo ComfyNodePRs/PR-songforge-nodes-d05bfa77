@@ -296,6 +296,21 @@ def mozart_loop():
     w.dump(ROOT / "examples" / "16-mozart-instrument-loop.json")
 
 
+def mozart_mcp():
+    w = WF()
+    sign = w.node("MozartMCPSignIn", (0, 0), {"action": "sign in"}, (340, 200))
+    gen = w.node("MozartMCPGenerate", (0, 260), {
+        "prompt": "Warm indie folk song about a long train ride, acoustic guitar, soft harmonies",
+        "vocal_gender": "female", "prompt_strength": 0.7, "creative_variation": 0.3,
+        "dry_run": True}, (400, 520))
+    w.link(sign, "signed_in", gen, "signed_in")
+    a = w.node("MozartMCPLoadAudio", (460, 0), {"format": "mp3", "song": 1}, (340, 220))
+    b = w.node("MozartMCPLoadAudio", (460, 280), {"format": "mp3", "song": 2}, (340, 220))
+    w.link(gen, "song_ids", a, "song_id")
+    w.link(gen, "song_ids", b, "song_id")
+    w.dump(ROOT / "examples" / "17-mozart-mcp-song.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -313,4 +328,5 @@ if __name__ == "__main__":
     mozart_library()
     mozart_upload()
     mozart_loop()
+    mozart_mcp()
     print("ok")
