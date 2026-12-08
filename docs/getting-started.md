@@ -18,8 +18,6 @@ The folder name is always `custom_nodes/songforge-nodes`, whichever way you inst
 
 ### Option 1: ComfyUI Manager or the Comfy Registry
 
-> SongForge is not on the Comfy Registry yet. These steps work once the first release is published.
-
 1. In ComfyUI, open **Manager → Custom Nodes Manager**.
 2. Search for **SongForge** (Registry id `songforge-nodes`).
 3. Click **Install**, then restart ComfyUI fully (see [Restart ComfyUI properly](#restart-comfyui-properly)).
