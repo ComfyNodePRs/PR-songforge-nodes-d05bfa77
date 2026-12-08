@@ -1,0 +1,96 @@
+import { useEffect, useRef, useState } from "react";
+import { Download, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { audioUrl, fmtTime } from "./api";
+import { useStore } from "./store";
+import { Cover } from "./SongCard";
+
+export function Player() {
+  const { playing, toast } = useStore();
+  const ref = useRef<HTMLAudioElement>(null);
+  const [paused, setPaused] = useState(true);
+  const [time, setTime] = useState(0);
+  const [dur, setDur] = useState(0);
+  const [muted, setMuted] = useState(false);
+
+  useEffect(() => {
+    const a = ref.current;
+    if (!a || !playing) return;
+    a.src = audioUrl(playing);
+    a.play().catch(() => toast("Couldn't play this song yet. Try again in a moment.", "error"));
+  }, [playing?.id, playing?.service, playing?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const toggle = () => {
+      const a = ref.current;
+      if (!a) return;
+      if (a.paused) a.play();
+      else a.pause();
+    };
+    const key = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (e.code === "Space" && !["INPUT", "TEXTAREA", "SELECT", "BUTTON"].includes(t.tagName)) {
+        e.preventDefault();
+        toggle();
+      }
+    };
+    window.addEventListener("sf-toggle", toggle);
+    window.addEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("sf-toggle", toggle);
+      window.removeEventListener("keydown", key);
+    };
+  }, []);
+
+  const pct = dur ? (time / dur) * 100 : 0;
+  return (
+    <footer className={`player ${playing ? "" : "idle"}`}>
+      <audio
+        ref={ref}
+        muted={muted}
+        onPlay={() => setPaused(false)}
+        onPause={() => setPaused(true)}
+        onTimeUpdate={(e) => setTime(e.currentTarget.currentTime)}
+        onLoadedMetadata={(e) => setDur(e.currentTarget.duration)}
+        onError={() => playing && toast("The audio couldn't load. The song may still be finishing.", "error")}
+      />
+      {playing ? (
+        <>
+          <div className="player-song">
+            <Cover song={playing} size={46} />
+            <div>
+              <strong>{playing.title}</strong>
+              <span>{playing.service === "suno" ? "Suno" : "Mozart"}{playing.style ? ` · ${playing.style}` : ""}</span>
+            </div>
+          </div>
+          <div className="player-center">
+            <button className="play-main" onClick={() => window.dispatchEvent(new Event("sf-toggle"))} title="Play / pause (space)">
+              {paused ? <Play size={20} /> : <Pause size={20} />}
+            </button>
+            <span className="time">{fmtTime(time)}</span>
+            <input
+              className="seek"
+              type="range"
+              min={0}
+              max={dur || 0}
+              step={0.1}
+              value={time}
+              style={{ ["--pct" as string]: `${pct}%` }}
+              onChange={(e) => {
+                if (ref.current) ref.current.currentTime = Number(e.target.value);
+              }}
+            />
+            <span className="time">{fmtTime(dur)}</span>
+          </div>
+          <div className="player-right">
+            <button className="icon-btn" onClick={() => setMuted(!muted)} title="Mute">
+              {muted ? <VolumeX size={18} /> : <Volume2 size={18} />}
+            </button>
+            <a className="icon-btn" href={audioUrl(playing, "mp3", true)} title="Download"><Download size={18} /></a>
+          </div>
+        </>
+      ) : (
+        <div className="player-empty">Pick a song to play it here. Space bar plays and pauses.</div>
+      )}
+    </footer>
+  );
+}

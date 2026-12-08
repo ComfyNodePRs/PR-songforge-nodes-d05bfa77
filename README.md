@@ -70,6 +70,12 @@ Every node, with all its inputs and outputs: [Suno node reference](docs/nodes/su
 
 ![The Custom Song app](https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/example_workflows/suno-app-03-custom-song.jpg)
 
+## SongForge app (outside ComfyUI)
+
+A local web app for Suno and Mozart in [`app/`](app): create, library, studio (extend, cover, stems) and a player, with the same credit safety. On Windows, double-click `app/start.bat`. See [the app's README](app/README.md).
+
+![The SongForge app](https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/docs/images/app-create.jpg)
+
 ## Example workflows
 
 17 small workflows in [`example_workflows`](example_workflows), also listed in ComfyUI's template browser under **songforge-nodes**: simple and custom songs, extend, stems, your library, upload and cover, analysis, sounds and speech, MIDI, instrument loops and Mozart MCP. Many start with `dry_run` on, so opening them spends nothing. See [Example workflows](docs/examples.md) for what each one does and costs.

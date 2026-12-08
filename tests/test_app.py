@@ -1,0 +1,142 @@
+"""The SongForge web app's API (app/songforge_app), with Suno and Mozart faked."""
+
+import sys
+import time
+from pathlib import Path
+
+import pytest
+
+pytest.importorskip("fastapi")
+pytest.importorskip("httpx")
+sys.path.insert(0, str(Path(__file__).parent.parent / "app"))
+
+from fastapi.testclient import TestClient  # noqa: E402
+
+from songforge_app import main, mozart_api, suno_api  # noqa: E402
+from suno_ext import generate, mozart  # noqa: E402
+
+
+class FakeSuno:
+    def __init__(self):
+        self.calls = []
+
+    def call_tool(self, name, args=None, **_):
+        self.calls.append((name, dict(args or {})))
+        if name == "audio-create":
+            return {"clips": [{"id": "clip-1"}, {"id": "clip-2"}]}
+        if name == "account-usage":
+            return {"credits_left": 500}
+        if name == "audio-retrieve":
+            return {"id": args["id"], "title": "Neon", "status": "complete",
+                    "audio_url": "https://cdn.example/a.mp3", "metadata": {"duration": 61.5, "tags": "synthwave"}}
+        if name == "library-list":
+            return {"clips": [{"id": "s1", "title": "Song", "status": "complete"},
+                              {"id": "s2", "title": "Song - Vocals", "status": "complete"}]}
+        return {}
+
+
+@pytest.fixture
+def suno(monkeypatch):
+    fake = FakeSuno()
+    for mod in (generate, suno_api):
+        monkeypatch.setattr(mod, "shared_client", lambda: fake)
+    return fake
+
+
+@pytest.fixture
+def client():
+    return TestClient(main.app)
+
+
+def finish(client, job):
+    for _ in range(200):
+        j = client.get(f"/api/jobs/{job['id']}").json()
+        if j["status"] != "running":
+            return j
+        time.sleep(0.02)
+    raise AssertionError("job never finished")
+
+
+def test_unknown_fields_are_refused(client):
+    r = client.post("/api/suno/create", json={"kind": "simple", "params": {"prompt_injection": 1}})
+    assert r.status_code == 400 and "Unknown field" in r.json()["error"]
+    r = client.post("/api/mozart/create", json={"kind": "song", "params": {"nope": 1}})
+    assert r.status_code == 400
+
+
+def test_dry_run_creates_nothing(client, suno):
+    job = client.post("/api/suno/create", json={"kind": "simple", "dry_run": True,
+                                                "params": {"description": "a song"}}).json()
+    j = finish(client, job)
+    assert j["status"] == "done" and j["result"]["dry_run"] is True
+    assert "10 credits" in j["result"]["text"] and "500" in j["result"]["text"]
+    assert not [c for c in suno.calls if c[0] == "audio-create"]
+
+
+def test_real_run_uses_a_fixed_idempotency_key(client, suno):
+    body = {"kind": "simple", "dry_run": False, "run_number": 3, "params": {"description": "a song"}}
+    a = finish(client, client.post("/api/suno/create", json=body).json())
+    b = finish(client, client.post("/api/suno/create", json=body).json())
+    assert a["result"]["ids"] == ["clip-1", "clip-2"]
+    keys = [c[1]["idempotency_key"] for c in suno.calls if c[0] == "audio-create"]
+    assert len(keys) == 2 and keys[0] == keys[1], "same inputs + take must replay, not pay twice"
+
+
+def test_max_credits_refuses_before_spending(client, suno):
+    job = client.post("/api/suno/create", json={"kind": "stems", "dry_run": False, "max_credits": 20,
+                                                "params": {"clip_id": "x", "mode": "twelve"}}).json()
+    j = finish(client, job)
+    assert j["status"] == "failed" and "limit" in j["error"]
+    assert not suno.calls
+
+
+def test_songs_and_library_are_normalised(client, suno):
+    s = client.get("/api/suno/songs?ids=abc").json()["songs"][0]
+    assert s == {**s, "id": "abc", "service": "suno", "status": "complete", "duration": 61.5,
+                 "style": "synthwave", "has_audio": True}
+    lib = client.get("/api/suno/library").json()["songs"]
+    assert [x["id"] for x in lib] == ["s1"], "stems are hidden by default"
+
+
+def test_mozart_dry_run_and_limit(client, monkeypatch):
+    class FakeMozart:
+        def __init__(self):
+            self.posts = []
+
+        def post(self, path, body=None, idem=None):
+            self.posts.append((path, body))
+            if body.get("dry_run"):
+                return {"estimate": {"credits_required": 25, "balance": 100, "balance_after": 75}}
+            return {"job": {"id": "job-1", "status": "queued", "song_ids": ["m1", "m2"]}}
+
+        def get(self, path, **_):
+            return {"data": []}
+
+    fake = FakeMozart()
+    monkeypatch.setattr(mozart, "client", lambda: fake)
+    dry = finish(client, client.post("/api/mozart/create", json={"kind": "song", "params": {"prompt": "x"}}).json())
+    assert dry["result"]["dry_run"] and "25 credits" in dry["result"]["text"]
+    capped = finish(client, client.post("/api/mozart/create", json={
+        "kind": "song", "dry_run": False, "max_credits": 10, "params": {"prompt": "x"}}).json())
+    assert capped["status"] == "failed" and "max_credits" in capped["error"]
+    real = finish(client, client.post("/api/mozart/create", json={
+        "kind": "song", "dry_run": False, "max_credits": 30, "params": {"prompt": "x"}}).json())
+    assert real["result"]["ids"] == ["m1", "m2"] and real["result"]["job_id"] == "job-1"
+
+
+def test_other_sites_are_refused(client):
+    r = client.get("/api/suno/status", headers={"Origin": "https://evil.example"})
+    assert r.status_code == 403
+    assert client.get("/api/suno/status", headers={"Origin": "http://127.0.0.1:8777"}).status_code == 200
+
+
+def test_mozart_key_round_trip(client):
+    assert client.get("/api/mozart/status").json()["has_key"] is False
+    st = client.post("/api/mozart/key", json={"key": "mz_test_1234567890"}).json()
+    assert st["has_key"] and "1234567890" not in st["key"]
+    assert client.delete("/api/mozart/key").json()["has_key"] is False
+
+
+def test_https_only_audio(client, monkeypatch):
+    monkeypatch.setattr(mozart_api, "_download_url", lambda sid, fmt: "http://insecure.example/a.mp3")
+    assert client.get("/api/mozart/audio/x").status_code == 400
