@@ -1,5 +1,7 @@
 # SongForge
 
+![SongForge: AI music nodes for ComfyUI, Suno and Mozart](https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/assets/banner.png)
+
 **AI music nodes for ComfyUI.** Make songs, covers, extensions, stems, sound effects, speech and MIDI with **Suno** and **MozartAI**, right inside your ComfyUI workflows, with your own accounts.
 
 ![Suno Generate (Simple) and two Load Audio nodes in ComfyUI](https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/docs/images/suno-01-simple-song.png)
