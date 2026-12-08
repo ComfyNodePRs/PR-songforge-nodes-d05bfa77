@@ -98,11 +98,22 @@ def test_cover_art_load_current_spends_nothing(use, monkeypatch, tmp_path):
 
 def test_limits_summary(use):
     use({("GET", "limits"): ok({"limits": [
-        {"name": "requests.read", "window": "minute", "limit": 300, "used": 0, "remaining": 300, "resets_at": None},
-        {"name": "stemSplits", "window": "day", "limit": 100, "used": 3, "remaining": 97,
-         "resets_at": "2026-12-09T00:00:00Z"}]})})
-    assert mt.MozartLimits().run(0)["result"][0] == "stemSplits (day): 3 of 100, 97 left, resets 2026-12-09T00:00:00Z"
-    assert mt.MozartLimits().run(0, "all")["result"][0].startswith("requests.read (minute): 0 of 300")
+        {"name": "requests.read", "window": "minute", "limit": 300, "used": 8, "remaining": 292,
+         "resets_at": "2026-12-08T15:51:09.333Z"},
+        {"name": "songs.day", "window": "day", "limit": 150, "used": 4, "remaining": 146, "resets_at": None},
+        {"name": "stemSplits", "window": "day", "limit": 100, "used": 2, "remaining": 98,
+         "resets_at": "2026-12-09T00:00:00.000Z"},
+        {"name": "coverArt", "window": "day", "limit": 300, "used": 0, "remaining": 300,
+         "resets_at": "2026-12-09T00:00:00.000Z"},
+        {"name": "keyDailyCredits", "window": "day", "limit": 3750, "used": 167, "remaining": 3583,
+         "resets_at": "2026-12-09T00:00:00.000Z"}]})})
+    summary = mt.MozartLimits().run(0)["result"][0]
+    assert summary.splitlines()[:3] == [
+        "Credits today (this key): 167 of 3750 used, 3583 left (resets 2026-12-09 00:00 UTC)",
+        "Song runs today: 4 of 150 used, 146 left",
+        "Stem splits today: 2 of 100 used, 98 left (resets 2026-12-09 00:00 UTC)"]
+    assert "Read requests this minute: 8 of 300 used" in summary and "Cover art" not in summary
+    assert "Cover art today: 0 of 300 used" in mt.MozartLimits().run(0, "all")["result"][0]
 
 
 def test_tool_nodes_registered():
