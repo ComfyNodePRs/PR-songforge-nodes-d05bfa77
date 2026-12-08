@@ -58,6 +58,13 @@ def _get(d: dict[str, Any], *keys: str) -> Any:
     return None
 
 
+def _shape(d: Any) -> str:
+    """Keys and status of a reply, for the console (never the whole reply)."""
+    if not isinstance(d, dict):
+        return type(d).__name__
+    return "keys " + ", ".join(sorted(map(str, d))) + (f"; status {d.get('status')}" if "status" in d else "")
+
+
 def _fmt_s(t: float | None) -> str:
     if t is None:
         return "?"
@@ -120,8 +127,12 @@ class SunoAnalyze:
         cid = pick_id(clip_id, song)
         print(f"[Suno] Analyze: {cid}")
         a = poll("audio-analysis", {"id": cid}, max_wait_seconds)
+        print(f"[Suno] Analyze: reply {_shape(a)}")
         if str(a.get("status", "")).lower() == "unavailable":
-            raise SunoError("Suno couldn't analyse this song.")
+            text = "Suno couldn't analyse this song, so the outputs are empty. The rest of the workflow ran."
+            print(f"[Suno] Analyze: {text}")
+            return {"ui": {"text": [text]},
+                    "result": (0.0, "", "", "", "", "[]", json.dumps(a, indent=2, ensure_ascii=False))}
         s = summarize_analysis(a)
         text = (f"{s['bpm']:.1f} BPM, key {s['key'] or '?'}, {s['meter'] or '?'}\n"
                 + (s["sections"] + "\n" if s["sections"] else "") + (s["tags"] or ""))
@@ -231,9 +242,18 @@ class SunoLyricTiming:
         cid = pick_id(clip_id, song)
         print(f"[Suno] Lyric Timing: {cid}")
         res = poll("audio-lyrics-alignment", {"id": cid}, max_wait_seconds)
+        print(f"[Suno] Lyric Timing: reply {_shape(res)}")
         if str(res.get("status", "")).lower() == "unavailable":
-            raise SunoError("Suno has no word timings for this song (uploads often have none).")
+            # A final answer from Suno, not an error: instrumentals, sounds, uploads and songs Suno
+            # never aligned have no timings. Give empty outputs so the rest of the workflow runs.
+            text = ("Suno has no word timings for this song (an instrumental, a sound, an upload, or a song "
+                    "Suno never aligned). SRT and LRC are empty; the rest of the workflow ran. Opening the "
+                    "song's lyrics on suno.com, or trying again tomorrow, can make Suno align it.")
+            print(f"[Suno] Lyric Timing: {text}")
+            return {"ui": {"text": [text]}, "result": ("", "", "[]")}
         words = word_items(res)
+        if not words and res.get("status") == "complete":
+            print("[Suno] Lyric Timing: Suno says complete but sent no words (an instrumental?)")
         lines = lyric_lines(words)
         srt, lrc = to_srt(lines), to_lrc(lines, str(res.get("title") or ""))
         note = f"{len(words)} words, {len(lines)} lines" + ("" if words else " (instrumental?)")

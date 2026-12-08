@@ -44,10 +44,18 @@ def test_analyze_polls_until_done(patch):
     assert len(json.loads(beats)) == 2 and fc.calls[0] == ("audio-analysis", {"id": "y"})
 
 
-def test_analyze_unavailable(patch):
+def test_analyze_unavailable_gives_empty_outputs(patch):
     patch({"audio-analysis": [{"status": "unavailable"}]})
-    with pytest.raises(g.SunoError, match="couldn't analyse"):
-        an.SunoAnalyze().run("x", 1, 60)
+    out = an.SunoAnalyze().run("x", 1, 60)
+    assert out["result"][:6] == (0.0, "", "", "", "", "[]")
+    assert "couldn't analyse" in out["ui"]["text"][0]
+
+
+def test_lyric_timing_unavailable_does_not_stop_the_workflow(patch, tmp_path):
+    patch({"audio-lyrics-alignment": [{"status": "processing"}, {"status": "unavailable", "words": []}]})
+    out = an.SunoLyricTiming().run("abc", 1, True, 60)
+    assert out["result"] == ("", "", "[]") and "no word timings" in out["ui"]["text"][0]
+    assert not (tmp_path / "output").exists()
 
 
 WORDS = [{"word": "[Verse]\n", "start_s": 0.0, "end_s": 0.1},
