@@ -1,7 +1,7 @@
 [project]
 # Registry rule: the name must not contain "ComfyUI", and it can never be changed after the first publish.
 name = "songforge-nodes"
-version = "0.4.0"
+version = "0.4.1"
 description = "SongForge: AI music nodes for ComfyUI. Suno music generation through Suno's official MCP server (OAuth sign-in with your own Suno account), plus a MozartAI backend (Hans 2 REST API)."
 license = { file = "LICENSE" }
 readme = "README.md"
@@ -19,7 +19,8 @@ Documentation = "https://github.com/KennethEhmsen/songforge-nodes/tree/main/docs
 # Publisher on https://registry.comfy.org (can never change)
 PublisherId = "nuralistech"
 DisplayName = "SongForge"
-Icon = ""
+Icon = "https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/assets/icon.png"
+Banner = "https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/assets/banner.png"
 includes = []
 
 [tool.pytest.ini_options]

@@ -2,6 +2,11 @@
 
 All notable changes to SongForge. Versions follow `version` in `pyproject.toml`.
 
+## 0.4.1
+
+- Pack icon and banner for the Comfy Registry and the README.
+- Publish workflow: removed the `skip_checkout` setting the publish action no longer accepts.
+
 ## 0.4.0 (2026-12-08)
 
 The first version meant for the Comfy Registry, as `songforge-nodes` with the display name SongForge.
