@@ -42,7 +42,7 @@ def test_library_list_and_pick(patch):
     out = lib.SunoLibrary().run("my songs", "", 10, 2, origin="upload", visibility="any")
     cid, ids, text, _ = out["result"]
     assert (cid, ids) == ("b", "a,b")
-    assert fc.calls[0] == ("library-list", {"limit": 10, "origin": "upload"})
+    assert fc.calls[0] == ("library-list", {"limit": 30, "origin": "upload"})
     assert "Song a | 96 s | dream pop" in text
 
 
@@ -52,9 +52,27 @@ def test_library_search_needs_query_and_liked_has_no_filters(patch):
     with pytest.raises(g.SunoError):
         lib.SunoLibrary().run("search", " ", 10, 1)
     assert lib.SunoLibrary().run("search", "rain", 5, 1)["result"][0] == "x"
-    assert fc.calls[-1] == ("library-search", {"limit": 5, "query": "rain"})
+    assert fc.calls[-1] == ("library-search", {"limit": 15, "query": "rain"})
     lib.SunoLibrary().run("liked by me (anyone's)", "", 5, 1, origin="cover", only_liked=True)
-    assert fc.calls[-1] == ("library-liked", {"limit": 5})
+    assert fc.calls[-1] == ("library-liked", {"limit": 15})
+
+
+def test_library_skips_stems_by_default(patch):
+    items = [clip("s1", title="Neon - Instrumental"), clip("s2", title="Neon - Vocals"),
+             clip("full", title="Neon"), clip("t", title="Rock - Paper - Scissors")]
+    fc = patch({"library-list": lambda a: {"items": [dict(i) for i in items]}})
+    cid, ids, text, _ = lib.SunoLibrary().run("my songs", "", 10, 1)["result"]
+    assert (cid, ids) == ("full", "full,t")
+    assert "2 stem(s) left out" in text
+    cid, ids, _, _ = lib.SunoLibrary().run("my songs", "", 2, 1, skip_stems=False)["result"]
+    assert (cid, ids) == ("s1", "s1,s2")
+    assert fc.calls[-1] == ("library-list", {"limit": 2})
+
+
+def test_library_lists_stems_when_there_is_nothing_else(patch):
+    patch({"library-list": lambda a: {"items": [clip("s1", title="Neon - Drums")]}})
+    _, _, text, _ = lib.SunoLibrary().run("my songs", "", 10, 1)["result"]
+    assert "Only stems found" in text
 
 
 def test_library_items_shapes():

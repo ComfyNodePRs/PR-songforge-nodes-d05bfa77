@@ -714,6 +714,7 @@ Lists or searches the songs in your suno.com library, so you can extend, cover, 
 | `only_liked` | `BOOLEAN` | off | Optional. |
 | `workspace_id` | `STRING` | (empty) | Optional. |
 | `refresh` | `INT` | `0` | Optional. Range 0 to 2147483647. Change to read the library again. |
+| `skip_stems` | `BOOLEAN` | on | Optional. Leave out stems such as 'Song - Vocals' or 'Song - Instrumental', so 'pick' lands on whole songs. Off = list stems too. |
 
 **Outputs**
 

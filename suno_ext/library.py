@@ -63,6 +63,19 @@ def library_items(result: dict[str, Any]) -> list[dict[str, Any]]:
     return []
 
 
+def is_stem_clip(clip: dict[str, Any]) -> bool:
+    """True for a stem made by Suno's stem split, such as 'My Song - Vocals'."""
+    from .remix import _PART_ALIASES, STEM_PARTS
+    for key in ("stem_type", "stem_from_id", "stem_of"):
+        if clip.get(key):
+            return True
+    title = str(clip.get("title") or "")
+    if " - " not in title:
+        return False
+    tail = title.rsplit(" - ", 1)[1].strip().lower()
+    return tail in STEM_PARTS or tail in _PART_ALIASES
+
+
 def song_line(n: int, clip: dict[str, Any]) -> str:
     dur = clip_field(clip, "duration")
     style = clip_field(clip, "tags", "style")
@@ -100,6 +113,9 @@ class SunoLibrary:
                 "workspace_id": ("STRING", {"default": ""}),
                 "refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1,
                                     "tooltip": "Change to read the library again."}),
+                "skip_stems": ("BOOLEAN", {"default": True,
+                               "tooltip": "Leave out stems such as 'Song - Vocals' or 'Song - Instrumental', so "
+                                          "'pick' lands on whole songs. Off = list stems too."}),
             },
         }
 
@@ -112,8 +128,10 @@ class SunoLibrary:
                    "load a song you already have instead of generating a new one. Spends no credits.")
 
     def run(self, source: str, query: str, limit: int, pick: int, origin: str = "any",
-            visibility: str = "any", only_liked: bool = False, workspace_id: str = "", refresh: int = 0):
-        args: dict[str, Any] = {"limit": int(limit)}
+            visibility: str = "any", only_liked: bool = False, workspace_id: str = "", refresh: int = 0,
+            skip_stems: bool = True):
+        # Ask for more when stems are skipped, so 'limit' whole songs are still shown.
+        args: dict[str, Any] = {"limit": min(50, int(limit) * 3) if skip_stems else int(limit)}
         if source.startswith("liked"):
             tool = "library-liked"
         else:
@@ -137,8 +155,19 @@ class SunoLibrary:
         items = library_items(result)
         if not items:
             raise SunoError("No songs found." + (f" (search: '{query.strip()}')" if tool == "library-search" else ""))
+        note = ""
+        if skip_stems:
+            songs = [c for c in items if not is_stem_clip(c)]
+            skipped = len(items) - len(songs)
+            if songs:
+                items = songs
+                if skipped:
+                    note = f"\n({skipped} stem(s) left out; turn off skip_stems to list them.)"
+            else:
+                note = "\n(Only stems found, so they are listed.)"
+        items = items[: int(limit)]
         chosen = items[min(pick, len(items)) - 1]
-        text = "\n".join(song_line(n, c) for n, c in enumerate(items, 1))
+        text = "\n".join(song_line(n, c) for n, c in enumerate(items, 1)) + note
         text += f"\n\nPicked {min(pick, len(items))}: {chosen.get('title') or chosen['id']}"
         ids = [str(c["id"]) for c in items]
         return {"ui": {"text": [text]},
