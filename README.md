@@ -53,18 +53,27 @@ The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https:
 
 **Credit safety.** Every spending node sends an `idempotency-key` built from its inputs and `run_number`. Running it again with the same inputs returns the first job and charges nothing, even after a restart. Rate-limited (429) and temporary (5xx) failures are retried with the same key, so a retry can't charge twice. Turn on `dry_run` to see the price and your balance without starting anything. Mozart refunds failed jobs.
 
+Two more guards:
+
+- **`max_credits`** on every paid node. Above 0, the node first asks Mozart for the price (free) and stops without spending if it costs more, or more than your balance. Edit Section and Stems, which are priced by song length, default to 100; the others default to 0 (no check). For a hard daily cap, set a credit limit on the key in Mozart's dashboard as well.
+- **Replay window.** Mozart only promises the free replay for 24 hours. When you rerun an old workflow on a later day, change `run_number` first. If Mozart refuses an old key, the node tells you to do that.
+
+Limits that a wait can't fix (daily limits, a key's daily credit limit, a full project) stop the node at once and show when the limit resets. Short rate limits, a busy project and "too many jobs at once" are retried with the same key. Pressing Cancel in ComfyUI stops any Mozart wait.
+
+REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, Pro and so on) alone gives `PUBLIC_API_CREDITS_REQUIRED`.
+
 | Node | What it does | Spends credits |
 | --- | --- | --- |
 | **Mozart API Key** | Saves a pasted API key (then empties the box), shows which key is in use, or removes it. Its `has_key` output goes into the paid Mozart nodes so it runs first. | No |
 | **Mozart Account** | Shows your account, plan, available credits, today's spend and per-operation costs. | No |
 | **Mozart Generate** | A prompt plus optional lyrics and title. `duration_seconds` is only sent to models that take a length; hans-2 picks its own, and the price is per request either way. Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
-| **Mozart Wait** | Waits for a job to finish and shows its status and charge. | No |
-| **Mozart Load Audio** | Waits for a song, downloads it (mp3, wav or flac), loads it as `AUDIO`, saves it to `output/mozart` and shows a player. | No |
+| **Mozart Wait** | Waits for one or more jobs (any number of ids) to finish and shows their status and charge. | No |
+| **Mozart Load Audio** | Waits for a song, downloads it, loads it as `AUDIO`, saves it to `output/mozart` and shows a player. Use mp3 or wav (44.1 kHz, 16-bit); Mozart serves flac and m4a only for mastered songs, so other songs fall back to wav. | No |
 | **Mozart Cover** | Restyles a song and keeps its melody (`hans-2-cover`), with optional lyrics, prompt strength and variation. | **Yes**, 27 per run |
 | **Mozart Edit Section** | Rewrites 3-60 s of a song with a new prompt and/or lyrics, and returns 2 new full songs. Mozart has no "extend"; this is its edit tool. | **Yes**, 33 per minute of song |
 | **Mozart Stems** | Splits a song: `twoStem` (vocals, instrumental, backing vocals) or `fourStem` (up to nine instruments). Waits for the result. | **Yes**, about 23 per minute of song |
 | **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
-| **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. | **Yes**, 16 per run |
+| **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. Has `dry_run`. | **Yes**, 16 per run |
 
 The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
 

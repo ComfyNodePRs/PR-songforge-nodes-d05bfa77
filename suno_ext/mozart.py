@@ -36,6 +36,14 @@ DRY_RUN = ("BOOLEAN", {"default": False,
 SLIDER = ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.05,
                     "tooltip": "-1 = let the model decide. 0-1 otherwise."})
 WAIT_INPUT = ("INT", {"default": 600, "min": 30, "max": 1800})
+PROJECT_INPUT = ("STRING", {"default": "", "tooltip": "Optional Mozart project id. Empty = the key's current "
+                                                     "project. A project holds 100 songs."})
+
+
+def max_credits_input(default: int = 0):
+    return ("INT", {"default": default, "min": 0, "max": 100000,
+                    "tooltip": "Spend guard. Above 0, the price is checked first (free) and the node stops "
+                               "without spending if it costs more than this. 0 = no check."})
 
 HAS_KEY = ("BOOLEAN", {"forceInput": True,
                         "tooltip": "Connect from Mozart API Key so the key is saved before this node runs."})
@@ -96,8 +104,37 @@ def _skip():
         return ""
 
 
+def check_price(c: MozartClient, path: str, body: dict[str, Any], max_credits: int, label: str) -> None:
+    """Spend guard: price the request with a free dry run and refuse it above max_credits
+    (or above the balance). Does nothing when max_credits is 0."""
+    if not max_credits or body.get("dry_run"):
+        return
+    res = c.post(path, {**body, "dry_run": True}, idem="dry-" + uuid.uuid4().hex)
+    est = res.get("estimate") or {}
+    need, bal = est.get("credits_required"), est.get("balance")
+    if isinstance(need, (int, float)) and need > max_credits:
+        raise MozartError(f"{label} would cost {need:g} credits, more than max_credits ({max_credits}). "
+                          "Nothing was started. Raise max_credits to allow it.")
+    if isinstance(need, (int, float)) and isinstance(bal, (int, float)) and need > bal:
+        raise MozartError(f"{label} costs {need:g} credits but your balance is {bal:g}. Nothing was started.")
+    print(f"[Mozart] {label}: price {need} credits (max_credits {max_credits}), balance {bal}")
+
+
+def post_job(c: MozartClient, path: str, body: dict[str, Any], run_number: int, label: str) -> dict[str, Any]:
+    """POST a paid job with its stable idempotency key. A full project (100 songs) is retried
+    once without project_id, which Mozart's docs recommend; the first try charged nothing."""
+    try:
+        return c.post(path, body, idem=idempotency_key(path, body, run_number))
+    except MozartError as exc:
+        if exc.code != "PUBLIC_API_PROJECT_SONG_LIMIT_REACHED" or "project_id" not in body:
+            raise
+        body = {k: v for k, v in body.items() if k != "project_id"}
+        print(f"[Mozart] {label}: project is full, starting in a new project instead")
+        return c.post(path, body, idem=idempotency_key(path, body, run_number))
+
+
 def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
-              c: MozartClient | None = None) -> dict[str, Any]:
+              c: MozartClient | None = None, max_credits: int = 0) -> dict[str, Any]:
     """POST a job with a stable idempotency key; return ComfyUI's ui/result dict."""
     c = c or client()
     body = {k: v for k, v in body.items() if v is not None}
@@ -108,9 +145,9 @@ def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
         text += " Nodes after this one are skipped."
         return {"ui": {"text": [text]},
                 "result": (_skip(), _skip(), _skip(), _skip(), json.dumps(res, indent=2, ensure_ascii=False))}
-    idem = idempotency_key(path, body, run_number)
+    check_price(c, path, body, max_credits, label)
     print(f"[Mozart] {label}: starting job (run_number {run_number})")
-    res = c.post(path, body, idem=idem)
+    res = post_job(c, path, body, run_number, label)
     job = res.get("job") or {}
     job_id = str(job.get("id") or "")
     if not job_id:
@@ -254,9 +291,10 @@ class MozartGenerate:
                                                         "length; hans-2 picks its own and this is ignored. "
                                                         "Cost is per request, not per second."}),
                 "model": (["hans-2"], {"default": "hans-2"}),
-                "project_id": ("STRING", {"default": ""}),
+                "project_id": PROJECT_INPUT,
                 "dry_run": DRY_RUN,
                 "has_key": HAS_KEY,
+                "max_credits": max_credits_input(0),
             },
         }
 
@@ -269,7 +307,8 @@ class MozartGenerate:
                    "returns the same job without a new charge.")
 
     def run(self, prompt: str, instrumental: bool, run_number: int, lyrics: str = "", title: str = "",
-            duration_seconds: int = 0, model: str = "hans-2", project_id: str = "", dry_run: bool = False, has_key: bool | None = None):
+            duration_seconds: int = 0, model: str = "hans-2", project_id: str = "", dry_run: bool = False,
+            has_key: bool | None = None, max_credits: int = 0):
         prompt, lyrics, title = _clean(prompt), _clean(lyrics), _clean(title)
         if not prompt:
             raise MozartError("Write a prompt.")
@@ -296,7 +335,7 @@ class MozartGenerate:
             body["project_id"] = _clean(project_id)
         if dry_run:
             body["dry_run"] = True
-        out = start_job("songs", body, run_number, "Generate")
+        out = start_job("songs", body, run_number, "Generate", max_credits=max_credits)
         if note:
             out["ui"]["text"] = [out["ui"]["text"][0] + "\n" + note]
         return out
@@ -321,7 +360,7 @@ class MozartWait:
         ids = split_ids(job_id)
         if not ids:
             raise MozartError("No job id given. (Was the generating node a dry run?)")
-        jobs = client().wait_jobs(ids, until, max_wait_seconds)
+        jobs = client().wait_jobs(ids, until, max_wait_seconds)  # 20 per call, in batches
         lines, songs = [], []
         for j in jobs:
             songs += [str(s) for s in j.get("song_ids") or []]
@@ -343,7 +382,9 @@ class MozartLoadAudio:
             "required": {
                 "song_id": ("STRING", {"forceInput": True,
                     "tooltip": "One id, or song_ids from Mozart Generate (then 'song' picks which)."}),
-                "format": (["mp3", "wav", "flac"], {"default": "mp3"}),
+                "format": (["mp3", "wav", "flac", "m4a"], {"default": "mp3",
+                           "tooltip": "mp3 or wav (44.1 kHz, 16-bit) work for every song. Mozart serves flac "
+                                      "and m4a only for mastered songs; otherwise wav is used instead."}),
             },
             "optional": {
                 "song": SONG_INPUT,
@@ -368,7 +409,14 @@ class MozartLoadAudio:
         print(f"[Mozart] Load Audio: fetching {sid} as {format}")
         info = c.wait_song(sid, max_wait_seconds)
         # A fresh key per call: the download is free, and replaying an old key could return an expired link.
-        dl = c.post(f"songs/{sid}/download", {"format": format}, idem="dl-" + uuid.uuid4().hex)
+        try:
+            dl = c.post(f"songs/{sid}/download", {"format": format}, idem="dl-" + uuid.uuid4().hex)
+        except MozartError as exc:
+            if exc.status != 409 or format in ("mp3", "wav"):
+                raise
+            print(f"[Mozart] Load Audio: {format} is only offered for mastered songs, using wav")
+            format = "wav"
+            dl = c.post(f"songs/{sid}/download", {"format": format}, idem="dl-" + uuid.uuid4().hex)
         url = dl.get("url")
         if not url:
             raise MozartError(f"Mozart gave no download link: {json.dumps(dl)[:300]}")
@@ -404,6 +452,9 @@ class MozartCover:
                 "creative_variation": SLIDER,
                 "dry_run": DRY_RUN,
                 "has_key": HAS_KEY,
+                # New widgets go last, so workflows saved before they existed keep their values.
+                "max_credits": max_credits_input(0),
+                "project_id": PROJECT_INPUT,
             },
         }
 
@@ -416,7 +467,8 @@ class MozartCover:
 
     def run(self, song_id: str, song: int, prompt: str, run_number: int, lyrics: str = "",
             instrumental: bool = False, title: str = "", prompt_strength: float = -1.0,
-            creative_variation: float = -1.0, dry_run: bool = False, has_key: bool | None = None):
+            creative_variation: float = -1.0, project_id: str = "", dry_run: bool = False,
+            has_key: bool | None = None, max_credits: int = 0):
         sid = _pick(song_id, song)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         if not prompt:
@@ -437,9 +489,11 @@ class MozartCover:
         for name, v in (("prompt_strength", prompt_strength), ("creative_variation", creative_variation)):
             if v is not None and v >= 0:
                 body[name] = round(float(v), 3)
+        if _clean(project_id):
+            body["project_id"] = _clean(project_id)
         if dry_run:
             body["dry_run"] = True
-        return start_job("covers", body, run_number, "Cover", c)
+        return start_job("covers", body, run_number, "Cover", c, max_credits)
 
 
 class MozartEditSection:
@@ -464,6 +518,9 @@ class MozartEditSection:
                 "title": ("STRING", {"default": ""}),
                 "dry_run": DRY_RUN,
                 "has_key": HAS_KEY,
+                # New widgets go last, so workflows saved before they existed keep their values.
+                "max_credits": max_credits_input(100),
+                "project_id": PROJECT_INPUT,
             },
         }
 
@@ -477,7 +534,7 @@ class MozartEditSection:
 
     def run(self, song_id: str, song: int, start_seconds: float, end_seconds: float, run_number: int,
             prompt: str = "", lyrics: str = "", instrumental: bool = False, title: str = "",
-            dry_run: bool = False, has_key: bool | None = None):
+            project_id: str = "", dry_run: bool = False, has_key: bool | None = None, max_credits: int = 100):
         sid = _pick(song_id, song)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         length = float(end_seconds) - float(start_seconds)
@@ -502,9 +559,11 @@ class MozartEditSection:
             body["instrumental"] = True
         if _clean(title):
             body["title"] = _clean(title)[:200]
+        if _clean(project_id):
+            body["project_id"] = _clean(project_id)
         if dry_run:
             body["dry_run"] = True
-        return start_job("inpaints", body, run_number, "Edit Section", c)
+        return start_job("inpaints", body, run_number, "Edit Section", c, max_credits)
 
 
 # --------------------------------------------------------------------- stems
@@ -566,7 +625,7 @@ class MozartStems:
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": WAIT_INPUT,
             },
-            "optional": {"dry_run": DRY_RUN, "has_key": HAS_KEY},
+            "optional": {"dry_run": DRY_RUN, "has_key": HAS_KEY, "max_credits": max_credits_input(100)},
         }
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -577,16 +636,17 @@ class MozartStems:
     DESCRIPTION = "Splits a song into stems. Use Mozart Load Stem to load each part."
 
     def run(self, song_id: str, song: int, mode: str, run_number: int, max_wait_seconds: int,
-            dry_run: bool = False, has_key: bool | None = None):
+            dry_run: bool = False, has_key: bool | None = None, max_credits: int = 100):
         sid = _pick(song_id, song)
         c = client()
-        c.wait_song(sid)
+        c.wait_song(sid, max_wait_seconds)
         body: dict[str, Any] = {"mode": mode}
         path = f"songs/{sid}/stems"
         if dry_run:
             out = start_job(path, {**body, "dry_run": True}, run_number, "Stems", c)
             return {"ui": out["ui"], "result": (_skip(), _skip(), out["ui"]["text"][0])}
-        res = c.post(path, body, idem=idempotency_key(path, body, run_number))
+        check_price(c, path, body, max_credits, "Stems")
+        res = post_job(c, path, body, run_number, "Stems")
         job_id = str((res.get("job") or {}).get("id") or "")
         if not job_id:
             raise MozartError(f"Mozart started no stems job: {json.dumps(res)[:300]}")
@@ -680,7 +740,7 @@ class MozartMidi:
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": WAIT_INPUT,
             },
-            "optional": {"has_key": HAS_KEY},
+            "optional": {"dry_run": DRY_RUN, "has_key": HAS_KEY, "max_credits": max_credits_input(0)},
         }
 
     RETURN_TYPES = ("STRING", "STRING")
@@ -689,12 +749,17 @@ class MozartMidi:
     CATEGORY = EDIT_CATEGORY
     OUTPUT_NODE = True
 
-    def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int, has_key: bool | None = None):
+    def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int, dry_run: bool = False,
+            has_key: bool | None = None, max_credits: int = 0):
         sid = _pick(song_id, song)
         c = client()
-        info = c.wait_song(sid)
-        body = {"song_id": sid}
-        res = c.post("midi", body, idem=idempotency_key("midi", body, run_number))
+        info = c.wait_song(sid, max_wait_seconds)
+        body: dict[str, Any] = {"song_id": sid}
+        if dry_run:
+            out = start_job("midi", {**body, "dry_run": True}, run_number, "MIDI", c)
+            return {"ui": out["ui"], "result": (_skip(), out["result"][4])}
+        check_price(c, "midi", body, max_credits, "MIDI")
+        res = post_job(c, "midi", body, run_number, "MIDI")
         job_id = str((res.get("job") or {}).get("id") or "")
         if not job_id:
             raise MozartError(f"Mozart started no MIDI job: {json.dumps(res)[:300]}")
