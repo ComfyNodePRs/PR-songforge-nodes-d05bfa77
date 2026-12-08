@@ -427,12 +427,128 @@ class SunoSongInfo:
                            json.dumps(clip, indent=2, ensure_ascii=False))}
 
 
+# ---------------------------------------------------------- voices, models
+
+def _named_items(result: dict[str, Any], *keys: str) -> list[dict[str, Any]]:
+    for key in keys + ("items", "data", "results"):
+        if isinstance(result.get(key), list):
+            return [i for i in result[key] if isinstance(i, dict) and i.get("id")]
+    return library_items(result)
+
+
+def _pick_named(items: list[dict[str, Any]], pick: int, ok=lambda i: True) -> tuple[dict[str, Any], str]:
+    lines = []
+    for n, it in enumerate(items, 1):
+        name = it.get("name") or it.get("title") or it.get("display_name") or "(unnamed)"
+        flags = [str(it[k]) for k in ("status",) if it.get(k)]
+        if not ok(it):
+            flags.append("not usable on your plan")
+        lines.append(f"{n}. {name} | {it['id']}" + (f" ({', '.join(flags)})" if flags else ""))
+    chosen = items[min(pick, len(items)) - 1]
+    return chosen, "\n".join(lines)
+
+
+class SunoVoice:
+    """Pick one of your suno.com voices for Generate, Cover, Extend and Speech. Free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "collection": (["own", "loved"], {"default": "own",
+                               "tooltip": "own = voices you made. loved = voices you saved or favorited."}),
+                "query": ("STRING", {"default": "", "tooltip": "Find a voice by name or id. Empty = list them."}),
+                "pick": ("INT", {"default": 1, "min": 1, "max": 50}),
+            },
+            "optional": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1})},
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("voice_id", "list", "create_voice_url")
+    FUNCTION = "run"
+    CATEGORY = LIB_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Lists your suno.com voices and outputs one voice_id. With no voices, it gives the suno.com "
+                   "link where you record and verify a new one. Spends no credits.")
+
+    def run(self, collection: str, query: str, pick: int, refresh: int = 0):
+        client = _g.shared_client()
+        args: dict[str, Any] = {"collection": collection, "limit": 50}
+        if query.strip():
+            args["query"] = query.strip()
+        try:
+            items = _named_items(client.call_tool("voices-list", args), "voices")
+        except MCPError as exc:
+            raise SunoError(str(exc)) from None
+        if not items:
+            try:
+                url = str(_first(client.call_tool("voices-start", {}), "url") or "")
+            except MCPError:
+                url = ""
+            raise SunoError("No voices found" + (f" for '{query.strip()}'" if query.strip() else "")
+                            + (f". Make one on suno.com: {url}" if url else ". Make one on suno.com first."))
+        chosen, text = _pick_named(items, pick)
+        if str(chosen.get("status", "ready")).lower() not in ("ready", "complete", ""):
+            raise SunoError(f"Voice '{chosen.get('name')}' is not ready yet ({chosen.get('status')}).")
+        return {"ui": {"text": [text]}, "result": (str(chosen["id"]), text, "")}
+
+
+class SunoCustomModel:
+    """Pick one of your suno.com custom models for Generate, Cover, Extend and Mashup. Free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "collection": (["own", "shared"], {"default": "own"}),
+                "query": ("STRING", {"default": "", "tooltip": "Find a model by name. Empty = list them."}),
+                "pick": ("INT", {"default": 1, "min": 1, "max": 50}),
+            },
+            "optional": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1})},
+        }
+
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("custom_model_id", "list")
+    FUNCTION = "run"
+    CATEGORY = LIB_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Lists your suno.com custom models and outputs one custom_model_id. Leave 'model' empty on "
+                   "the node you connect it to. Spends no credits.")
+
+    def run(self, collection: str, query: str, pick: int, refresh: int = 0):
+        client = _g.shared_client()
+        args: dict[str, Any] = {"collection": collection, "limit": 50}
+        if query.strip():
+            args["query"] = query.strip()
+        items: list[dict[str, Any]] = []
+        try:
+            for _ in range(10):  # a shared search can return short pages; follow them
+                res = client.call_tool("custom-models-list", args)
+                items += _named_items(res, "models", "custom_models")
+                cursor = res.get("next_cursor")
+                if not cursor or len(items) >= 50:
+                    break
+                args["cursor"] = cursor
+        except MCPError as exc:
+            raise SunoError(str(exc)) from None
+        if not items:
+            raise SunoError("No custom models found" + (f" for '{query.strip()}'." if query.strip() else "."))
+        chosen, text = _pick_named(items, pick, ok=lambda i: i.get("can_use", True) is not False)
+        if chosen.get("can_use") is False:
+            raise SunoError(f"Model '{chosen.get('name')}' needs a suno.com plan that includes it.")
+        return {"ui": {"text": [text]}, "result": (str(chosen["id"]), text)}
+
+
 NODE_CLASS_MAPPINGS = {
+    "SunoVoice": SunoVoice,
+    "SunoCustomModel": SunoCustomModel,
     "SunoLibrary": SunoLibrary,
     "SunoUploadAudio": SunoUploadAudio,
     "SunoSongInfo": SunoSongInfo,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
+    "SunoVoice": "Suno Voice",
+    "SunoCustomModel": "Suno Custom Model",
     "SunoLibrary": "Suno Library",
     "SunoUploadAudio": "Suno Upload Audio",
     "SunoSongInfo": "Suno Song Info",

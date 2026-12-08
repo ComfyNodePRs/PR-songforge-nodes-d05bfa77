@@ -152,6 +152,18 @@
           }
         },
         {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
           "localized_name": "midi_upload_id",
           "name": "midi_upload_id",
           "type": "STRING",
@@ -292,7 +304,7 @@
       1,
       0,
       2,
-      10,
+      12,
       "STRING"
     ],
     [

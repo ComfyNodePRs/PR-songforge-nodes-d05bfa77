@@ -231,6 +231,36 @@
           "widget": {
             "name": "dry_run"
           }
+        },
+        {
+          "localized_name": "max_mode",
+          "name": "max_mode",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "max_mode"
+          }
+        },
+        {
+          "localized_name": "audio_influence",
+          "name": "audio_influence",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "audio_influence"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
         }
       ],
       "outputs": [
@@ -282,7 +312,9 @@
         "",
         "auto",
         "auto",
-        false
+        false,
+        false,
+        -1.0
       ]
     },
     {

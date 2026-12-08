@@ -14,8 +14,8 @@ from typing import Any
 
 import requests
 
-from .generate import (CATEGORY, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, RUN_NUMBER_FIXED, SunoError,
-                       add_duration_options, create_songs, dry_run_text, fetch_bytes, pick_id, skip_output,
+from .generate import (CATEGORY, CUSTOM_MODEL_INPUT, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, MAX_MODE,
+                       RUN_NUMBER_FIXED, SunoError, add_duration_options, add_identity, create_songs, dry_run_text, fetch_bytes, pick_id, skip_output,
                        split_ids)
 from . import generate as _g
 from .library import resolve_input_path
@@ -153,7 +153,8 @@ class SunoMashup:
                 "other_song": SONG_INPUT,
                 "run_number": RUN_NUMBER_FIXED,
             },
-            "optional": {**opt, "variety": VARIETY, "dry_run": DRY_RUN},
+            "optional": {**opt, "variety": VARIETY, "dry_run": DRY_RUN, "max_mode": MAX_MODE,
+                         "custom_model_id": CUSTOM_MODEL_INPUT},
         }
 
     RETURN_TYPES = RESULT_TYPES
@@ -164,7 +165,7 @@ class SunoMashup:
     DESCRIPTION = "Mashes two finished songs together (Suno Mashup). Spends credits: 2 songs per run."
 
     def run(self, clip_id: str, song: int, other_clip_id: str, other_song: int, run_number: int,
-            dry_run: bool = False, **kw):
+            dry_run: bool = False, max_mode: bool = False, custom_model_id: str = "", **kw):
         a, b = pick_id(clip_id, song), pick_id(other_clip_id, other_song)
         if a == b:
             raise SunoError("Pick two different songs.")
@@ -172,6 +173,7 @@ class SunoMashup:
         wait_source(b)
         args: dict[str, Any] = {"id": a, "additional_audio_id": b}
         _common_args(args, **kw)
+        add_identity(args, "", custom_model_id, max_mode)
         return create_songs(args, run_number, label="Mashup", tool="audio-mashups-create", dry_run=dry_run)
 
 

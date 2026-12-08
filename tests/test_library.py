@@ -127,3 +127,26 @@ def test_song_info(patch, monkeypatch):
     assert (cid, title, style, dur) == ("b", "Song b", "dream pop, airy", 95.5)
     assert lyrics.startswith("[Verse]") and url.endswith("/b")
     assert json.loads(raw)["id"] == "b"
+
+
+def test_voice_picker_and_create_link(patch):
+    fc = patch({"voices-list": [{"items": [{"id": "v1", "name": "Me", "status": "ready"},
+                                           {"id": "v2", "name": "Alto", "status": "ready"}]},
+                                {"items": []}],
+                "voices-start": lambda a: {"url": "https://suno.com/create-voice"}})
+    vid, text, _ = lib.SunoVoice().run("own", "", 2)["result"]
+    assert vid == "v2" and "1. Me | v1" in text
+    with pytest.raises(g.SunoError, match="https://suno.com/create-voice"):
+        lib.SunoVoice().run("loved", "nobody", 1)
+    assert fc.calls[-2] == ("voices-list", {"collection": "loved", "limit": 50, "query": "nobody"})
+
+
+def test_custom_model_follows_pages_and_checks_can_use(patch):
+    fc = patch({"custom-models-list": [{"items": [{"id": "m1", "name": "Mine", "can_use": False}],
+                                        "next_cursor": "p2"},
+                                       {"items": [{"id": "m2", "name": "Two"}]}]})
+    assert lib.SunoCustomModel().run("shared", "", 2)["result"][0] == "m2"
+    assert fc.calls[1][1]["cursor"] == "p2"
+    fc.replies["custom-models-list"] = [{"items": [{"id": "m1", "name": "Mine", "can_use": False}]}]
+    with pytest.raises(g.SunoError, match="needs a suno.com plan"):
+        lib.SunoCustomModel().run("own", "", 1)

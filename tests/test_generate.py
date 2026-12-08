@@ -179,3 +179,29 @@ def test_dry_run_creates_nothing(monkeypatch):
     assert out["result"][:3] == ("", "", "")
     with pytest.raises(g.SunoError):  # inputs are still checked
         g.SunoGenerateSimple().run("", False, 1, dry_run=True)
+
+
+def test_model_checked_against_plan_and_identity_rules(monkeypatch):
+    fc = FakeClient({"audio-create": lambda a: {"clip_ids": ["c1", "c2"]}})
+    monkeypatch.setattr(g, "shared_client", lambda: fc)
+    g.remember_models({"plan": "pro", "allowed_models": ["v5", "v5.5"]})
+    with pytest.raises(g.SunoError, match="isn't on your plan"):
+        g.SunoGenerateSimple().run("x", False, 1, model="v9")
+    assert fc.calls == []  # caught before anything is sent
+    with pytest.raises(g.SunoError, match="not both"):
+        g.SunoGenerateSimple().run("x", False, 1, model="v5", custom_model_id="cm1")
+    g.SunoGenerateSimple().run("x", False, 1, voice_id="vo1", custom_model_id="cm1")
+    args = fc.calls[-1][1]
+    assert args["voice_id"] == "vo1" and args["custom_model_id"] == "cm1"
+
+
+def test_custom_max_mode_and_audio_influence(monkeypatch):
+    from suno_ext import custom
+    fc = FakeClient({"audio-create": lambda a: {"clip_ids": ["c1", "c2"]}})
+    monkeypatch.setattr(g, "shared_client", lambda: fc)
+    with pytest.raises(g.SunoError, match="voice"):
+        custom.SunoGenerateCustom().run("[Verse]\nla", "pop", "", False, 1, audio_influence=0.5)
+    custom.SunoGenerateCustom().run("[Verse]\nla", "pop", "", False, 1, max_mode=True, audio_influence=0.5,
+                                    voice_id="vo1")
+    args = fc.calls[-1][1]
+    assert args["max_mode"] is True and args["controls"] == {"audio_influence": 0.5}

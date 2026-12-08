@@ -11,8 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .generate import (CATEGORY, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, RUN_NUMBER_FIXED, SunoError,
-                       add_duration_options, create_songs)
+from .generate import (CATEGORY, CUSTOM_MODEL_INPUT, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, MAX_MODE,
+                       RUN_NUMBER_FIXED, VOICE_INPUT, SunoError, add_duration_options, add_identity, create_songs)
 
 HELPER_CATEGORY = f"{CATEGORY}/prompt helpers"
 
@@ -174,6 +174,11 @@ class SunoGenerateCustom:
                 "duration_strict": DURATION_STRICT,
                 "duration_guidance": DURATION_GUIDANCE,
                 "dry_run": DRY_RUN,
+                "max_mode": MAX_MODE,
+                "audio_influence": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.05,
+                                    "tooltip": "-1 = default. With a voice: how closely the vocals follow it."}),
+                "voice_id": VOICE_INPUT,
+                "custom_model_id": CUSTOM_MODEL_INPUT,
             },
         }
 
@@ -190,7 +195,8 @@ class SunoGenerateCustom:
             exclude: str = "", model: str = "", duration_seconds: int = 0, vocal_gender: str = "auto",
             weirdness: float = -1.0, style_influence: float = -1.0, variety: int = -1,
             workspace_id: str = "", duration_strict: str = "auto", duration_guidance: str = "auto",
-            dry_run: bool = False):
+            dry_run: bool = False, max_mode: bool = False, audio_influence: float = -1.0, voice_id: str = "",
+            custom_model_id: str = ""):
         lyrics = (lyrics or "").strip()
         style = (style or "").strip()
         exclude = (exclude or "").strip()
@@ -228,11 +234,16 @@ class SunoGenerateCustom:
             controls["style_influence"] = _opt_float(style_influence)
         if variety is not None and variety >= 0:
             controls["variety"] = int(variety)
+        if _opt_float(audio_influence) is not None:
+            if not (voice_id or "").strip():
+                raise SunoError("audio_influence only works together with a voice (voice_id).")
+            controls["audio_influence"] = _opt_float(audio_influence)
         if controls:
             args["controls"] = controls
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
         add_duration_options(args, duration_strict, duration_guidance)
+        add_identity(args, voice_id, custom_model_id, max_mode)
         return create_songs(args, run_number, label="Generate Custom", dry_run=dry_run)
 
 

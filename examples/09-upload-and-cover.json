@@ -244,6 +244,27 @@
           "widget": {
             "name": "dry_run"
           }
+        },
+        {
+          "localized_name": "max_mode",
+          "name": "max_mode",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "max_mode"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
         }
       ],
       "outputs": [
@@ -292,7 +313,8 @@
         -1.0,
         "",
         -1,
-        true
+        true,
+        false
       ]
     },
     {

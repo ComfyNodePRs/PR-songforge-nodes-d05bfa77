@@ -196,6 +196,7 @@ def credit_balance(client=None) -> Any:
         usage = (client or shared_client()).call_tool("account-usage")
     except MCPError:
         return None
+    remember_models(usage)
     return _find(usage, "credits_left", "credits", "total_credits_left", "remaining_credits")
 
 
@@ -213,12 +214,69 @@ def dry_run_text(price_key: str, label: str, client=None) -> str:
     return text
 
 
+MODELS_FILE = "account.json"
+
+
+def remember_models(usage: dict[str, Any]) -> None:
+    """Keep the plan's allowed model labels (from account-usage) so a typo is caught for free."""
+    from .nodes import _find
+    from . import storage
+    models = _find(usage, "allowed_models", "model_labels")
+    if not isinstance(models, list):
+        return
+    labels = [str(m.get("label") or m.get("name") or m.get("id")) if isinstance(m, dict) else str(m) for m in models]
+    path = storage.config_dir() / MODELS_FILE
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps({"allowed_models": labels, "saved_at": int(time.time())}, indent=2),
+                        encoding="utf-8")
+    except OSError:
+        pass
+
+
+def allowed_models() -> list[str]:
+    from . import storage
+    try:
+        data = json.loads((storage.config_dir() / MODELS_FILE).read_text(encoding="utf-8"))
+        return [str(m) for m in data.get("allowed_models") or []]
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def check_model(model: str | None) -> None:
+    allowed = allowed_models()
+    if model and allowed and model not in allowed:
+        raise SunoError(f"Model '{model}' isn't on your plan. Allowed: {', '.join(allowed)} "
+                        "(leave model empty for your default; run Suno Account to refresh this list).")
+
+
+def add_identity(args: dict[str, Any], voice_id: str = "", custom_model_id: str = "",
+                 max_mode: bool = False) -> None:
+    """voice_id / custom_model_id / max_mode, with Suno's rules checked before any credits are spent."""
+    voice_id, custom_model_id = (voice_id or "").strip(), (custom_model_id or "").strip()
+    if voice_id:
+        args["voice_id"] = voice_id
+    if custom_model_id:
+        if args.get("model"):
+            raise SunoError("Use either model or custom_model_id, not both.")
+        if args.get("midi_upload_id"):
+            raise SunoError("A custom model can't play a MIDI score.")
+        args["custom_model_id"] = custom_model_id
+    if max_mode:
+        if "description" in args and not (args.get("lyrics") or args.get("style")):
+            raise SunoError("Max Mode needs lyrics or a style; it doesn't work with a description alone.")
+        args["max_mode"] = True
+
+
 def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate",
                  tool: str = "audio-create", dry_run: bool = False) -> dict[str, Any]:
     """Call a creation tool with a stable idempotency key; return ComfyUI's ui/result dict."""
     args = dict(args)
+    check_model(args.get("model"))
     if dry_run:
         text = dry_run_text(tool, label)
+        if args.get("max_mode"):
+            text = text.replace(" Nodes after", " Max Mode is on, so the real price is a multiple of this. Nodes after")
         raw = json.dumps({"dry_run": True, "tool": tool, "arguments": args}, indent=2, ensure_ascii=False)
         return {"ui": {"text": [text]}, "result": (skip_output(), skip_output(), skip_output(), raw)}
     args["idempotency_key"] = idempotency_key({"tool": tool, **args}, run_number) \
@@ -258,6 +316,12 @@ DRY_RUN = ("BOOLEAN", {"default": False,
                                   "Nothing is created or charged, and the nodes after this one are skipped."})
 
 TRISTATE = (["auto", "on", "off"], {"default": "auto"})
+VOICE_INPUT = ("STRING", {"forceInput": True, "tooltip": "From Suno Voice: sing in this voice."})
+CUSTOM_MODEL_INPUT = ("STRING", {"forceInput": True,
+                                 "tooltip": "From Suno Custom Model. Leave model empty when you use one."})
+MAX_MODE = ("BOOLEAN", {"default": False,
+                        "tooltip": "suno.com's Max Mode: more consistent songs at a multiple of the price. "
+                                   "Needs a plan with Max Mode."})
 DURATION_STRICT = (TRISTATE[0], {"default": "auto",
                    "tooltip": "Only with duration_seconds. auto/on = Suno cuts the song at that length, so it can "
                               "end abruptly. off = the length is a soft target and the song can end naturally."})
@@ -301,6 +365,9 @@ class SunoGenerateSimple:
                 "duration_strict": DURATION_STRICT,
                 "duration_guidance": DURATION_GUIDANCE,
                 "dry_run": DRY_RUN,
+                "voice_id": ("STRING", {"forceInput": True, "tooltip": "From Suno Voice: sing in this voice."}),
+                "custom_model_id": ("STRING", {"forceInput": True,
+                                    "tooltip": "From Suno Custom Model. Leave model empty when you use one."}),
                 "midi_upload_id": ("STRING", {"forceInput": True,
                                    "tooltip": "From Suno MIDI Upload: the song plays this score (model v6-wild). "
                                               "The description can say how, or stay empty."}),
@@ -319,7 +386,7 @@ class SunoGenerateSimple:
     def run(self, description: str, instrumental: bool, run_number: int, model: str = "",
             duration_seconds: int = 0, title: str = "", workspace_id: str = "",
             duration_strict: str = "auto", duration_guidance: str = "auto", dry_run: bool = False,
-            midi_upload_id: str = ""):
+            midi_upload_id: str = "", voice_id: str = "", custom_model_id: str = ""):
         description = (description or "").strip()
         midi_upload_id = (midi_upload_id or "").strip()
         if not description and not instrumental and not midi_upload_id:
@@ -342,6 +409,7 @@ class SunoGenerateSimple:
         add_duration_options(args, duration_strict, duration_guidance)
         if midi_upload_id:
             args["midi_upload_id"] = midi_upload_id
+        add_identity(args, voice_id, custom_model_id)
         return create_songs(args, run_number, dry_run=dry_run)
 
 

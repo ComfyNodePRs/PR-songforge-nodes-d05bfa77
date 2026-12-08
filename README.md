@@ -22,6 +22,8 @@ ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.
 - **Network errors are retried with the same idempotency key.** A timeout, a lost connection, a Suno server error (5xx) or a rate limit (429) is retried up to 3 times, and Suno returns the first result instead of charging again. If it still fails, the node says so: queue again with the same `run_number`.
 - **`dry_run`** on Generate, Extend, Cover and Stems checks the inputs and shows the estimated price and your credits, without creating anything. The nodes after it are skipped.
 - **Plain error messages** for Suno's refusals: not enough credits, a feature not on your plan, the daily limit, a song Suno can't find.
+- **Model check before spending.** Suno Account (and any dry run) remembers the model labels your plan allows. A `model` that isn't on the list stops the node before anything is sent.
+- **`max_mode`** on Generate (Custom), Extend, Cover and Mashup turns on suno.com's Max Mode, which costs a multiple of the song price. It is off by default and only for plans that include it.
 - **`duration_strict` and `duration_guidance`** (Generate, only with `duration_seconds`): with `auto` or `on`, Suno cuts the song at that length, so short test songs can end abruptly. Set `duration_strict` to `off` to let the song end naturally.
 
 Suno's MCP tools don't quote prices in advance, so the dry run uses suno.com's usual prices:
@@ -72,6 +74,8 @@ Work with songs you already have instead of paying for new ones.
 | --- | --- | --- |
 | **Suno Library** | Lists your suno.com songs (newest first), searches them by title or style, or lists songs you liked. Filters: origin (upload, cover, extension, remaster), public/private, liked, workspace. `pick` chooses which song goes to `clip_id`; `clip_ids` has them all. | No |
 | **Suno Upload Audio** | Sends a ComfyUI `AUDIO` (mp3 320 kbps or wav) or an audio file (`file_path`, relative to ComfyUI's `input` folder) to your Suno library and outputs its clip id, ready for Cover, Extend, Stems and Load Audio. Each distinct file is uploaded once; running it again reuses the first upload (remembered in `user/suno/uploads.json`). Needs Suno's upload feature on your plan. Suno transcribes the lyrics. | No |
+| **Suno Voice** | Lists your suno.com voices (own or loved) and outputs a `voice_id` for Generate, Cover, Extend and Speech. With none, it gives the suno.com link to make one. | No |
+| **Suno Custom Model** | Lists your custom models (own or shared) and outputs a `custom_model_id` for Generate, Cover, Extend and Mashup. Leave `model` empty when you use one. | No |
 | **Suno Song Info** | Title, lyrics, style, length, suno.com link and cover image (`IMAGE`) of a song. Connect `lyrics` and `style` to Generate (Custom) or Cover to reuse them. | No |
 
 ### Analysis nodes (free)
