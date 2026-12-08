@@ -263,6 +263,39 @@ def mozart_library():
     w.dump(ROOT / "examples" / "09-mozart-library.json")
 
 
+def mozart_upload():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    upc = w.node("MozartUpload", (0, 220), {"purpose": "cover", "file_path": "my_song.mp3"}, (380, 220))
+    upm = w.node("MozartUpload", (0, 480), {"purpose": "midi", "file_path": "my_song.mp3"}, (380, 220))
+    w.link(key, "has_key", upc, "has_key")
+    w.link(key, "has_key", upm, "has_key")
+    cov = w.node("MozartCover", (440, 0), {
+        "prompt": "Lo-fi hip hop, dusty drums, warm Rhodes", "instrumental": True, "dry_run": True}, (400, 460))
+    w.link(upc, "source_id", cov, "song_id")
+    w.link(key, "has_key", cov, "has_key")
+    a = w.node("MozartLoadAudio", (900, 0), {"song": 1}, (340, 220))
+    w.link(cov, "song_ids", a, "song_id")
+    mid = w.node("MozartMidi", (440, 520), {"dry_run": True}, (340, 240))
+    w.link(upm, "source_id", mid, "song_id")
+    w.link(key, "has_key", mid, "has_key")
+    w.dump(ROOT / "examples" / "15-mozart-upload-cover-midi.json")
+
+
+def mozart_loop():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    loop = w.node("MozartInstrumentLoop", (0, 220), {
+        "instrument": "drums", "bars": "8", "bpm": 124, "key": "A", "key_mode": "minor",
+        "prompt": "Tight minimal techno groove, punchy kick, crisp hats", "dry_run": True}, (400, 420))
+    w.link(key, "has_key", loop, "has_key")
+    a = w.node("MozartLoadAudio", (460, 0), {"song": 1, "format": "wav"}, (340, 220))
+    b = w.node("MozartLoadAudio", (460, 280), {"song": 2, "format": "wav"}, (340, 220))
+    w.link(loop, "song_ids", a, "song_id")
+    w.link(loop, "song_ids", b, "song_id")
+    w.dump(ROOT / "examples" / "16-mozart-instrument-loop.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -278,4 +311,6 @@ if __name__ == "__main__":
     midi_song()
     mozart_lyrics_song()
     mozart_library()
+    mozart_upload()
+    mozart_loop()
     print("ok")

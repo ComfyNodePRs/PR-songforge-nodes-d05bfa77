@@ -269,24 +269,53 @@ class MozartCoverArt:
 
 # ---------------------------------------------------------------------- limits
 
+LIMIT_LABELS = {
+    "keyDailyCredits": "Credits today (this key)", "songs.hour": "Song runs this hour",
+    "songs.day": "Song runs today", "songs.month": "Song runs this month", "stemSplits": "Stem splits today",
+    "audioToMidi": "MIDI conversions today", "mastering": "Masters today", "lyrics": "Lyrics today",
+    "coverArt": "Cover art today", "uploadFiles": "Uploads today", "uploadBytes": "Upload size today",
+    "downloadLinks": "Download links today", "concurrentJobs": "Jobs running now",
+    "requests.write": "Write requests this minute", "requests.read": "Read requests this minute",
+    "jobWaits": "Open waits now", "oneShotSamples": "One-shot samples today",
+    "personasCreated": "Personas today", "projectsStartedByKeys": "Projects started today",
+    "keysCreated": "API keys created today",
+}
+HEADLINE = ("keyDailyCredits", "songs.day", "songs.hour", "stemSplits", "audioToMidi", "concurrentJobs")
+
+
+def _fmt(name: str, n: Any) -> str:
+    if name == "uploadBytes" and isinstance(n, (int, float)):
+        return f"{n / 2**30:.1f} GiB"
+    return f"{n:g}" if isinstance(n, float) else str(n)
+
+
+def _when(resets_at: Any) -> str:
+    text = str(resets_at or "")
+    return f" (resets {text[:16].replace('T', ' ')} UTC)" if text else ""
+
+
+def _limit_line(it: dict[str, Any]) -> str:
+    name = str(it.get("name") or "?")
+    used, limit, left = it.get("used"), it.get("limit"), it.get("remaining")
+    line = f"{LIMIT_LABELS.get(name, name)}: {_fmt(name, used)} of {_fmt(name, limit)} used"
+    if left is not None:
+        line += f", {_fmt(name, left)} left"
+    return line + (_when(it.get("resets_at")) if it.get("window") == "day" else "")
+
+
 def summarize_limits(res: dict[str, Any], used_only: bool = False) -> str:
-    """One line per limit from GET /limits: name, window, used of limit, reset time."""
-    items = res.get("limits") or res.get("data") or []
-    lines = []
-    for it in items if isinstance(items, list) else []:
-        if not isinstance(it, dict):
-            continue
-        used = it.get("used")
-        if used_only and not used:
-            continue
-        line = f"{it.get('name', '?')} ({it.get('window', '?')}): {used if used is not None else '?'} of {it.get('limit', '?')}"
-        if it.get("remaining") is not None:
-            line += f", {it['remaining']} left"
-        if it.get("resets_at"):
-            line += f", resets {it['resets_at']}"
-        lines.append(line)
-    if not lines:
-        return "Nothing used yet." if used_only and items else json.dumps(res)[:500]
+    """Readable summary of GET /limits: the limits that matter most first, then the rest."""
+    items = [it for it in (res.get("limits") or res.get("data") or []) if isinstance(it, dict)]
+    if not items:
+        return json.dumps(res)[:500]
+    by_name = {str(it.get("name")): it for it in items}
+    lines = [_limit_line(by_name[n]) for n in HEADLINE if n in by_name]
+    rest = [it for it in items if str(it.get("name")) not in HEADLINE and (it.get("used") or not used_only)]
+    if rest:
+        lines.append("")
+        lines += [_limit_line(it) for it in rest]
+    elif used_only:
+        lines += ["", "Nothing else used yet."]
     return "\n".join(lines)
 
 
@@ -296,7 +325,9 @@ class MozartLimits:
     @classmethod
     def INPUT_TYPES(cls):
         return {"required": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1}),
-                             "show": (["used only", "all"], {"default": "used only"})},
+                             "show": (["used only", "all"], {"default": "used only",
+                                      "tooltip": "The main limits are always shown; 'used only' hides "
+                                                 "the other limits you haven't touched today."})},
                 "optional": {"has_key": _has_key_opt()}}
 
     RETURN_TYPES = ("STRING", "STRING")
