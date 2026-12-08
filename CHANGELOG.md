@@ -2,16 +2,7 @@
 
 All notable changes to SongForge. Versions follow `version` in `pyproject.toml`.
 
-## Unreleased
-
-- Example workflows moved to `example_workflows/` (named `suno-01-simple-song.json` and so on) with a picture each, so ComfyUI's template browser lists them under songforge-nodes.
-- Full documentation in `docs/`: getting started, Suno sign-in, Mozart setup, credits and cost safety, example workflows, prompt helpers, troubleshooting, FAQ and privacy.
-- Node reference for all 53 nodes, generated from the code by `tools/make_node_docs.py`; a test keeps it in sync.
-- Screenshots of the example workflows in the README.
-- Example workflows: nodes no longer overlap in `suno/02`, `suno/03` and `suno/09`.
-- Tests run again when the folder is named `songforge-nodes` (the hyphen broke pytest's import of the pack's `__init__.py`).
-
-## 0.4.0 (not published)
+## 0.4.0 (2026-12-08)
 
 The first version meant for the Comfy Registry, as `songforge-nodes` with the display name SongForge.
 
@@ -34,7 +25,15 @@ The first version meant for the Comfy Registry, as `songforge-nodes` with the di
 
 ### Other
 
-- 17 example workflows in `examples/suno` and `examples/mozart`, generated from the node code.
+- Example workflows moved to `example_workflows/` (named `suno-01-simple-song.json` and so on) with a picture each, so ComfyUI's template browser lists them under songforge-nodes.
+- Full documentation in `docs/`: getting started, Suno sign-in, Mozart setup, credits and cost safety, example workflows, prompt helpers, troubleshooting, FAQ and privacy.
+- Node reference for all 53 nodes, generated from the code by `tools/make_node_docs.py`; a test keeps it in sync.
+- Screenshots of the example workflows in the README.
+- Example workflows: nodes no longer overlap in `suno/02`, `suno/03` and `suno/09`.
+- Tests run again when the folder is named `songforge-nodes` (the hyphen broke pytest's import of the pack's `__init__.py`).
+- Suno Library leaves out stem clips by default (`skip_stems`), so `pick` lands on whole songs.
+- Suno Lyric Timing joins Suno's sub-word tokens into words; Analyze shows tags like `singing 99%`. An 'unavailable' answer from either no longer stops the workflow.
+- 17 example workflows in `example_workflows/`, generated from the node code.
 - CI on Windows and Linux; the Registry publish workflow is manual only.
 
 ## Planned

@@ -10,11 +10,11 @@
 - **Built not to waste credits**: a dry run shows the price first, a fixed `run_number` makes re-runs free instead of paying twice, retries never charge twice, and Mozart nodes have a `max_credits` ceiling.
 - Songs come out as ComfyUI `AUDIO`, so they work with Preview Audio, Save Audio and any other audio nodes.
 
-> **Status:** getting ready for the first Comfy Registry release (`songforge-nodes`). Until then, install with git. An Ace Data Cloud backend is planned for a later release.
+> **Status:** version 0.4.0, on the [Comfy Registry](https://registry.comfy.org/nodes/songforge-nodes) as `songforge-nodes`. An Ace Data Cloud backend is planned for a later release.
 
 ## Install
 
-**ComfyUI Manager** (once the pack is on the Registry): open **Manager → Custom Nodes Manager**, search for **SongForge**, install, and restart ComfyUI. Or with comfy-cli: `comfy node install songforge-nodes`.
+**ComfyUI Manager**: open **Manager → Custom Nodes Manager**, search for **SongForge**, install, and restart ComfyUI. Or with comfy-cli: `comfy node install songforge-nodes`.
 
 **git**, in ComfyUI's `custom_nodes` folder:
 
