@@ -161,7 +161,7 @@ def mozart_stems():
     w = WF()
     key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
     gen = w.node("MozartGenerate", (0, 220), {
-        "prompt": "A warm lo-fi hip hop beat with a soft female vocal hook"}, (400, 460))
+        "prompt": "An indie pop song with a clear female lead vocal singing about summer nights, acoustic guitar, light drums"}, (400, 460))
     w.link(key, "has_key", gen, "has_key")
     st = w.node("MozartStems", (460, 0), {"song": 1, "mode": "twoStem"}, (360, 240))
     v = w.node("MozartLoadStem", (880, 0), {"label": "vocals"}, (320, 160))

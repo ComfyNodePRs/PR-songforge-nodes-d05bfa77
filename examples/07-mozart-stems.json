@@ -204,7 +204,7 @@
         "Node name for S&R": "MozartGenerate"
       },
       "widgets_values": [
-        "A warm lo-fi hip hop beat with a soft female vocal hook",
+        "An indie pop song with a clear female lead vocal singing about summer nights, acoustic guitar, light drums",
         false,
         1,
         "increment",
@@ -362,6 +362,15 @@
           "widget": {
             "name": "save_file"
           }
+        },
+        {
+          "localized_name": "if_missing",
+          "name": "if_missing",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "if_missing"
+          }
         }
       ],
       "outputs": [
@@ -383,7 +392,8 @@
       },
       "widgets_values": [
         "vocals",
-        true
+        true,
+        "skip"
       ]
     },
     {
@@ -424,6 +434,15 @@
           "widget": {
             "name": "save_file"
           }
+        },
+        {
+          "localized_name": "if_missing",
+          "name": "if_missing",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "if_missing"
+          }
         }
       ],
       "outputs": [
@@ -445,7 +464,8 @@
       },
       "widgets_values": [
         "instrumental",
-        true
+        true,
+        "skip"
       ]
     }
   ],
