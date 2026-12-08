@@ -205,6 +205,30 @@ def analyze():
     w.dump(ROOT / "examples" / "10-analyze-song.json")
 
 
+def more_audio():
+    w = WF()
+    snd = w.node("SunoSounds", (0, 0), {"description": "dusty boom bap drum loop", "loop": True, "tempo": 90,
+                                        "dry_run": True}, (380, 300))
+    sp = w.node("SunoSpeech", (0, 340), {"text": "Welcome to the late show. Here are three new songs.",
+                                         "style": "calm late-night radio host", "dry_run": True}, (380, 460))
+    a = w.node("SunoLoadAudio", (440, 0), {"song": 1}, (340, 220))
+    b = w.node("SunoLoadAudio", (440, 340), {"song": 1}, (340, 220))
+    w.link(snd, "clip_ids", a, "clip_id")
+    w.link(sp, "clip_ids", b, "clip_id")
+    w.dump(ROOT / "examples" / "11-sounds-and-speech.json")
+
+
+def midi_song():
+    w = WF()
+    up = w.node("SunoMIDIUpload", (0, 0), {"midi_path": "my-melody.mid"}, (360, 120))
+    gen = w.node("SunoGenerateSimple", (420, 0), {"description": "A synthwave track that plays my melody",
+                                                  "dry_run": True}, (380, 420))
+    a = w.node("SunoLoadAudio", (860, 0), {"song": 1}, (340, 220))
+    w.link(up, "midi_upload_id", gen, "midi_upload_id")
+    w.link(gen, "clip_ids", a, "clip_id")
+    w.dump(ROOT / "examples" / "12-song-from-midi.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -216,4 +240,6 @@ if __name__ == "__main__":
     library()
     upload_cover()
     analyze()
+    more_audio()
+    midi_song()
     print("ok")

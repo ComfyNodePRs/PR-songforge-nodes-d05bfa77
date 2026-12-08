@@ -28,7 +28,10 @@ Suno's MCP tools don't quote prices in advance, so the dry run uses suno.com's u
 
 | Action | Credits (about) |
 | --- | --- |
-| Generate, Extend or Cover (2 songs per run) | 10 |
+| Generate, Extend, Cover, Mashup or Remix (2 songs per run) | 10 |
+| Sounds (2 sounds) | 2 |
+| MIDI | 10 (free for Suno Stems stems and repeats) |
+| Speech | not known in advance |
 | Stems `two` (2 takes) | 10 |
 | Stems `twelve` (2 takes) | 50 |
 | Full Song (join), Wait, Load Audio | 0 |
@@ -47,6 +50,19 @@ These nodes take the `clip_ids` from a Generate node, with `song` picking which 
 | **Suno Cover** | Re-makes a song in a new style. Suno doesn't carry the lyrics over, so pass them in to keep vocals. | **Yes** |
 | **Suno Stems** | Splits a song into stems, in two takes. `two` gives vocals and instrumental; `twelve` gives 12 parts. | **Yes**: 10 credits (two) or 50 (twelve) |
 | **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. If a split comes back `partial`, failed stems are skipped; pick the other take. | No |
+
+### More ways to make audio
+
+All paid nodes here have a fixed `run_number` and a `dry_run` switch, like Generate.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Sounds** | 2 short sounds from a description: effects, one-shots or seamless loops, with optional tempo and key. Pro plan or higher. | **Yes**, about 1 per sound |
+| **Suno Speech** | Spoken word: your `script` read verbatim (with a delivery style), or a `prompt` Suno writes the words for. Optional music bed, voice and length. | **Yes** |
+| **Suno Mashup** | Blends two finished songs into 2 new ones, with optional lyrics, style and influence sliders. | **Yes**, 2 songs per run |
+| **Suno Remix / Replace Section** | Up to 10 of your songs plus an instruction: change sung words, redo a time range, add or cut a section, drop an instrument, remaster, restyle or sample. | **Yes**, 2 songs per run |
+| **Suno MIDI** | Transcribes a song or stem to a multi-track `.mid` in `output/suno`. Premier plan. | **Yes**, 10; free for Suno Stems stems and repeats |
+| **Suno MIDI Upload** | Uploads a `.mid` (up to 256 KB, e.g. from Mozart MIDI). Connect `midi_upload_id` to Generate (Simple), which then plays your score (model v6-wild). | No |
 
 ### Library and upload nodes (free)
 
@@ -84,6 +100,8 @@ Example workflows, in `examples/`. Sign in first.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
 - `08-library-song.json`: Library (your newest song), Song Info and Load Audio. Free.
 - `10-analyze-song.json`: Library, then Analyze, Lyric Timing and Listen on your newest song. Free.
+- `11-sounds-and-speech.json`: a drum loop and a radio intro, both with `dry_run` on.
+- `12-song-from-midi.json`: MIDI Upload from `input/my-melody.mid`, then Generate (Simple) plays it (`dry_run` on).
 - `09-upload-and-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
 
 ## MozartAI backend

@@ -1,0 +1,504 @@
+{
+  "id": "a35d46ef-57fb-576a-aa75-7e09a024deee",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "SunoSounds",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        380,
+        300
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "description",
+          "name": "description",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "description"
+          }
+        },
+        {
+          "localized_name": "loop",
+          "name": "loop",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "loop"
+          }
+        },
+        {
+          "localized_name": "tempo",
+          "name": "tempo",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "tempo"
+          }
+        },
+        {
+          "localized_name": "key",
+          "name": "key",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "key"
+          }
+        },
+        {
+          "localized_name": "run_number",
+          "name": "run_number",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "run_number"
+          }
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "title"
+          }
+        },
+        {
+          "localized_name": "dry_run",
+          "name": "dry_run",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "dry_run"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "clip_ids",
+          "name": "clip_ids",
+          "type": "STRING",
+          "links": [
+            1
+          ]
+        },
+        {
+          "localized_name": "clip_id_1",
+          "name": "clip_id_1",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "clip_id_2",
+          "name": "clip_id_2",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoSounds"
+      },
+      "widgets_values": [
+        "dusty boom bap drum loop",
+        true,
+        90,
+        "auto",
+        1,
+        "fixed",
+        "",
+        true
+      ]
+    },
+    {
+      "id": 2,
+      "type": "SunoSpeech",
+      "pos": [
+        0,
+        340
+      ],
+      "size": [
+        380,
+        460
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "mode"
+          }
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "text"
+          }
+        },
+        {
+          "localized_name": "run_number",
+          "name": "run_number",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "run_number"
+          }
+        },
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "style"
+          }
+        },
+        {
+          "localized_name": "backing_music",
+          "name": "backing_music",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "backing_music"
+          }
+        },
+        {
+          "localized_name": "vocal_gender",
+          "name": "vocal_gender",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "vocal_gender"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "voice_id"
+          }
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "title"
+          }
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        },
+        {
+          "localized_name": "duration_strict",
+          "name": "duration_strict",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_strict"
+          }
+        },
+        {
+          "localized_name": "duration_guidance",
+          "name": "duration_guidance",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_guidance"
+          }
+        },
+        {
+          "localized_name": "workspace_id",
+          "name": "workspace_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "workspace_id"
+          }
+        },
+        {
+          "localized_name": "dry_run",
+          "name": "dry_run",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "dry_run"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "clip_ids",
+          "name": "clip_ids",
+          "type": "STRING",
+          "links": [
+            2
+          ]
+        },
+        {
+          "localized_name": "clip_id_1",
+          "name": "clip_id_1",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "clip_id_2",
+          "name": "clip_id_2",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoSpeech"
+      },
+      "widgets_values": [
+        "script (read my words)",
+        "Welcome to the late show. Here are three new songs.",
+        1,
+        "fixed",
+        "calm late-night radio host",
+        false,
+        "auto",
+        "",
+        "",
+        0,
+        "auto",
+        "auto",
+        "",
+        true
+      ]
+    },
+    {
+      "id": 3,
+      "type": "SunoLoadAudio",
+      "pos": [
+        440,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 1
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "format"
+          }
+        },
+        {
+          "localized_name": "allow_download_credit",
+          "name": "allow_download_credit",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "allow_download_credit"
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLoadAudio"
+      },
+      "widgets_values": [
+        "mp3",
+        false,
+        1,
+        true
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SunoLoadAudio",
+      "pos": [
+        440,
+        340
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 2
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "format"
+          }
+        },
+        {
+          "localized_name": "allow_download_credit",
+          "name": "allow_download_credit",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "allow_download_credit"
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLoadAudio"
+      },
+      "widgets_values": [
+        "mp3",
+        false,
+        1,
+        true
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      2,
+      2,
+      0,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}

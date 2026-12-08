@@ -60,6 +60,9 @@ READ_ONLY_TOOLS = {
     "visuals-models", "visuals-wait", "sequence-get", "sequence-list",
 }
 
+# Not read-only, but Suno answers a repeat with the same result and charges once.
+REPEAT_SAFE_TOOLS = {"audio-midi", "midi-upload-complete"}
+
 # Suno's refusal reasons (from the tools' descriptions), in words a user can act on.
 REFUSALS = {
     "quota_exhausted": "Not enough Suno credits for this. Check Suno Account, or get more on suno.com.",
@@ -251,7 +254,7 @@ class MCPClient:
         (timeout, 5xx). Retries send the same arguments, idempotency key included, so they
         can't be charged twice; a paid tool without a key is never repeated after a timeout."""
         attempt, waited, transient = 0, 0.0, 0
-        safe = name in READ_ONLY_TOOLS or bool((arguments or {}).get("idempotency_key"))
+        safe = name in READ_ONLY_TOOLS or name in REPEAT_SAFE_TOOLS or bool((arguments or {}).get("idempotency_key"))
         while True:
             try:
                 return self._call_tool_once(name, arguments)

@@ -173,6 +173,9 @@ PRICE_ESTIMATES = {
     "audio-covers-create": 10,      # 2 covers
     "audio-stems-create:two": 10,   # 5 per take, 2 takes
     "audio-stems-create:twelve": 50,  # 25 per take, 2 takes
+    "audio-mashups-create": 10,     # 2 songs
+    "sounds-create": 2,             # 1 per sound, 2 sounds
+    "audio-midi": 10,               # free for Get Stems stems and repeats
 }
 
 
@@ -298,6 +301,9 @@ class SunoGenerateSimple:
                 "duration_strict": DURATION_STRICT,
                 "duration_guidance": DURATION_GUIDANCE,
                 "dry_run": DRY_RUN,
+                "midi_upload_id": ("STRING", {"forceInput": True,
+                                   "tooltip": "From Suno MIDI Upload: the song plays this score (model v6-wild). "
+                                              "The description can say how, or stay empty."}),
             },
         }
 
@@ -312,10 +318,14 @@ class SunoGenerateSimple:
 
     def run(self, description: str, instrumental: bool, run_number: int, model: str = "",
             duration_seconds: int = 0, title: str = "", workspace_id: str = "",
-            duration_strict: str = "auto", duration_guidance: str = "auto", dry_run: bool = False):
+            duration_strict: str = "auto", duration_guidance: str = "auto", dry_run: bool = False,
+            midi_upload_id: str = ""):
         description = (description or "").strip()
-        if not description and not instrumental:
+        midi_upload_id = (midi_upload_id or "").strip()
+        if not description and not instrumental and not midi_upload_id:
             raise SunoError("Write a description (or turn on instrumental).")
+        if midi_upload_id and model.strip() and model.strip() != "v6-wild":
+            raise SunoError("A MIDI score needs model v6-wild (or leave model empty).")
         if duration_seconds and not 15 <= duration_seconds <= 360:
             raise SunoError("duration_seconds must be 0 (auto) or 15-360.")
         args: dict[str, Any] = {"instrumental": bool(instrumental)}
@@ -330,6 +340,8 @@ class SunoGenerateSimple:
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
         add_duration_options(args, duration_strict, duration_guidance)
+        if midi_upload_id:
+            args["midi_upload_id"] = midi_upload_id
         return create_songs(args, run_number, dry_run=dry_run)
 
 
