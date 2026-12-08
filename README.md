@@ -48,6 +48,16 @@ These nodes take the `clip_ids` from a Generate node, with `song` picking which 
 | **Suno Stems** | Splits a song into stems, in two takes. `two` gives vocals and instrumental; `twelve` gives 12 parts. | **Yes**: 10 credits (two) or 50 (twelve) |
 | **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. If a split comes back `partial`, failed stems are skipped; pick the other take. | No |
 
+### Library and upload nodes (free)
+
+Work with songs you already have instead of paying for new ones.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Library** | Lists your suno.com songs (newest first), searches them by title or style, or lists songs you liked. Filters: origin (upload, cover, extension, remaster), public/private, liked, workspace. `pick` chooses which song goes to `clip_id`; `clip_ids` has them all. | No |
+| **Suno Upload Audio** | Sends a ComfyUI `AUDIO` (mp3 320 kbps or wav) or an audio file (`file_path`, relative to ComfyUI's `input` folder) to your Suno library and outputs its clip id, ready for Cover, Extend, Stems and Load Audio. Each distinct file is uploaded once; running it again reuses the first upload (remembered in `user/suno/uploads.json`). Needs Suno's upload feature on your plan. Suno transcribes the lyrics. | No |
+| **Suno Song Info** | Title, lyrics, style, length, suno.com link and cover image (`IMAGE`) of a song. Connect `lyrics` and `style` to Generate (Custom) or Cover to reuse them. | No |
+
 ### Prompt helpers (from the Suno lyrics/styles reference guide)
 
 | Node | What it does |
@@ -64,6 +74,8 @@ Example workflows, in `examples/`. Sign in first.
 - `03-custom-song-builders.json`: Lyrics Section chain and Style Builder, then Generate (Custom).
 - `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
+- `08-library-song.json`: Library (your newest song), Song Info and Load Audio. Free.
+- `09-upload-and-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
 
 ## MozartAI backend
 

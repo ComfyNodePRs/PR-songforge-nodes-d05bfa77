@@ -173,6 +173,27 @@ def mozart_stems():
     w.dump(ROOT / "examples" / "07-mozart-stems.json")
 
 
+def library():
+    w = WF()
+    lib = w.node("SunoLibrary", (0, 0), {"source": "my songs", "limit": 10, "pick": 1}, (380, 360))
+    info = w.node("SunoSongInfo", (440, 0), {"song": 1}, (340, 200))
+    a = w.node("SunoLoadAudio", (440, 260), {"song": 1}, (340, 220))
+    w.link(lib, "clip_id", info, "clip_id")
+    w.link(lib, "clip_id", a, "clip_id")
+    w.dump(ROOT / "examples" / "08-library-song.json")
+
+
+def upload_cover():
+    w = WF()
+    up = w.node("SunoUploadAudio", (0, 0), {"title": "My demo", "file_path": "my-demo.mp3"}, (380, 220))
+    cov = w.node("SunoCover", (440, 0), {"song": 1, "style": "acoustic folk, warm upright bass, brushed snare",
+                                         "dry_run": True}, (400, 560))
+    a = w.node("SunoLoadAudio", (900, 0), {"song": 1}, (340, 220))
+    w.link(up, "clip_id", cov, "clip_id")
+    w.link(cov, "clip_ids", a, "clip_id")
+    w.dump(ROOT / "examples" / "09-upload-and-cover.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -181,4 +202,6 @@ if __name__ == "__main__":
     stems()
     mozart_song()
     mozart_stems()
+    library()
+    upload_cover()
     print("ok")
