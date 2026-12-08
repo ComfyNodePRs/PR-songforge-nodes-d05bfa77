@@ -1,12 +1,12 @@
 name: Publish to Comfy Registry
 
+# Manual only for now: start it from the Actions tab when the node pack is ready.
+# To publish on every version bump later, add back:
+#   push:
+#     branches: [main]
+#     paths: ["pyproject.toml"]
 on:
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "pyproject.toml"
 
 permissions:
   issues: write

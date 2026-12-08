@@ -11,7 +11,8 @@ You only do steps 1-3 once.
 3. **Create an API key** at https://registry.comfy.org/nodes (pick your publisher, then create a key). On GitHub, add
    it as a repository secret named `REGISTRY_ACCESS_TOKEN` (Settings → Secrets and variables → Actions).
 4. **Publish.** Raise `version` in `pyproject.toml` (for example 0.2.0 → 0.2.1) and push to `main`.
-   The `Publish to Comfy Registry` workflow runs on its own. You can also start it by hand from the Actions tab.
+   Then start the `Publish to Comfy Registry` workflow by hand from the Actions tab. It does not run on its own
+   (see the comment at the top of `.github/workflows/publish_action.yml` to turn that on later).
 
 You can also publish from your own computer: `pip install comfy-cli`, then run `comfy node publish` in this folder.
 It asks for the API key.
