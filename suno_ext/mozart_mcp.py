@@ -150,7 +150,8 @@ def status_of(result: dict[str, Any]) -> str:
 
 def price_of(result: dict[str, Any]) -> Any:
     for d in _walk(result):
-        for key in ("credits", "price", "total_credits", "estimated_credits", "cost"):
+        for key in ("credits_required", "required_credits", "credits", "price", "total_credits",
+                    "estimated_credits", "cost", "credits_charged"):
             if isinstance(d.get(key), (int, float)):
                 return d[key]
     return None
@@ -365,8 +366,20 @@ class MozartMCPGenerate:
                 args = {"operation": "create_song"}
             res = c.call_tool("estimate_cost", args)
         price = price_of(res)
-        lines = [f"Dry run: create_song would cost {price if price is not None else 'see below'} credits. "
-                 "Nothing was made. Turn dry_run off to make the songs."]
+        balance = None
+        try:
+            bal = c.call_tool("get_credit_balance", {})
+            balance = bal.get("available", bal.get("balance"))
+            if price is None:
+                price = next((o.get("credits") for o in bal.get("operation_credits") or []
+                              if isinstance(o, dict) and o.get("operation") == "songs.create"), None)
+        except Exception as exc:  # noqa: BLE001 - the price text is a convenience
+            print(f"[Mozart] MCP dry run: could not read the balance ({exc})")
+        cost = f"{price:g} credits" if isinstance(price, (int, float)) else "an unknown number of credits"
+        left = (f" Balance {balance:g} -> {balance - price:g}."
+                if isinstance(balance, (int, float)) and isinstance(price, (int, float)) else "")
+        lines = [f"Dry run: create_song costs {cost} (2 songs).{left} Nothing was made. "
+                 "Turn dry_run off to make the songs."]
         if _text(res):
             lines.append(_text(res)[:600])
         if note:

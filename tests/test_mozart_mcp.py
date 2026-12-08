@@ -74,7 +74,7 @@ def test_generate_drops_args_the_schema_lacks(fake):
     schemas = dict(SCHEMAS, create_song={"properties": {"prompt": {}, "dry_run": {}}})
     f = fake(schemas=schemas, replies={"create_song": {"estimate": {"credits": 25}}})
     out = mm.MozartMCPGenerate().run("x", False, 1, vocal_gender="male", dry_run=True)
-    assert f.calls == [("create_song", {"prompt": "x", "dry_run": True})]
+    assert f.calls[0] == ("create_song", {"prompt": "x", "dry_run": True})
     text = out["ui"]["text"][0]
     assert "25 credits" in text and "vocal_gender" in text
 
@@ -126,3 +126,11 @@ def test_tool_node_lists_and_refuses_paid(fake):
 def test_ids_from_nested_and_text():
     assert mm.song_ids_of({"job": {"outputs": [{"song_id": "s1"}, {"song_id": "s2"}]}}) == ["s1", "s2"]
     assert mm.job_id_of({"_text": "Started. job_id: abc123def"}) == "abc123def"
+
+
+def test_dry_run_price_from_balance_operations(fake):
+    fake(replies={"create_song": {"_text": "dry run ok"},
+                  "get_credit_balance": {"available": 1292, "operation_credits": [
+                      {"operation": "songs.create", "credits": 25, "per": "request"}]}})
+    text = mm.MozartMCPGenerate().run("x", True, 1)["ui"]["text"][0]
+    assert "costs 25 credits" in text and "1292 -> 1267" in text
