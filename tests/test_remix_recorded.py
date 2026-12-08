@@ -282,6 +282,10 @@ def test_stems_reply_without_group_id(suno):
       {"audio_id": "y", "type": "stem", "title": "Ein sit ek úti (Vocals)", "take": 1}], "vocals", 1, "y"),
     ([{"audio_id": "x", "type": "stem", "title": "Ein sit ek úti (Backing Vocals)", "take": 1}],
      "backing vocals", 1, "x"),
+    # live 2026-12-08: stem titles follow "<song title> - <Part>"
+    ([{"audio_id": "i", "title": "Neon City Midnight Ride - Instrumental", "take": 1},
+      {"audio_id": "v", "title": "Neon City Midnight Ride - Vocals", "take": 1}], "vocals", 1, "v"),
+    ([{"audio_id": "i", "title": "Neon City Midnight Ride - Instrumental", "take": 1}], "instrumental", 1, "i"),
     # other spellings
     ([{"audio_id": "k", "name": "Keys"}, {"audio_id": "f", "name": "FX"}], "keyboard", 1, "k"),
     ([{"audio_id": "k", "name": "Keys"}, {"audio_id": "f", "name": "FX"}], "fx", 1, "f"),

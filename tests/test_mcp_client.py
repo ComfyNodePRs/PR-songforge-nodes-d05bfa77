@@ -171,3 +171,33 @@ def test_rate_limited_call_is_retried():
     seq[:] = [limited] * 3
     with pytest.raises(RateLimited):
         c.call_tool("audio-download", max_rate_retries=2)
+
+
+def test_not_ready_is_retried_with_same_arguments():
+    from suno_ext.mcp_client import NotReady
+    srv = ScriptedServer()
+    # Live reply from audio-stems-create right after audio-wait said "complete" (2026-12-08)
+    not_ready = {"isError": True, "content": [{"type": "text", "text":
+        '{"code":"not_ready","error":"a source song is still finishing on suno.com, please retry",'
+        '"retry_after_seconds":2}'}]}
+    ok = {"content": [{"type": "text", "text": '{"id":"g1","status":"pending"}\n\nSplitting.'}]}
+    seq = [not_ready, not_ready, ok]
+    sent = []
+    orig = srv.post
+    def post(url, json=None, headers=None, timeout=None):
+        if json["method"] == "tools/call":
+            sent.append(json["params"]["arguments"])
+            srv.tools["audio-stems-create"] = seq.pop(0)
+        return orig(url, json=json, headers=headers, timeout=timeout)
+    srv.post = post
+    c, _ = make(srv)
+    slept = []
+    c._sleep = slept.append
+    args = {"id": "s1", "mode": "two", "idempotency_key": "k1"}
+    assert c.call_tool("audio-stems-create", args)["id"] == "g1"
+    assert slept == [2.0, 2.0] and sent == [args] * 3
+    seq[:] = [not_ready] * 10
+    slept.clear()
+    with pytest.raises(NotReady, match="still finishing"):
+        c.call_tool("audio-stems-create", args, max_not_ready_wait=5)
+    assert sum(slept) == 5
