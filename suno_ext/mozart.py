@@ -57,11 +57,46 @@ def client() -> MozartClient:
     return MozartClient()
 
 
-def _pick(song_ids: str, song: int) -> str:
+UPLOAD_PREFIX = "upload:"
+
+
+def _pick(song_ids: str, song: int, uploads: bool = False) -> str:
+    """One id from a comma list. Mozart Upload outputs 'upload:<id>'; only nodes that can use an
+    uploaded file accept it (uploads=True)."""
     ids = split_ids(song_ids)
     if not ids:
         raise MozartError("No Mozart song id given. (Was the generating node a dry run?)")
-    return ids[min(max(int(song), 1), len(ids)) - 1]
+    sid = ids[min(max(int(song), 1), len(ids)) - 1]
+    if sid.startswith(UPLOAD_PREFIX) and not uploads:
+        raise MozartError("This node needs a song from your Mozart library, not an uploaded file. "
+                          "Uploads work with Mozart Cover, Edit Section and MIDI.")
+    return sid
+
+
+def upload_id_of(sid: str) -> str:
+    """'upload:<id>' -> '<id>', or '' for a library song id."""
+    return sid[len(UPLOAD_PREFIX):] if sid.startswith(UPLOAD_PREFIX) else ""
+
+
+def wait_upload(c: MozartClient, upload_id: str, max_wait_s: int = 600, just_sent: bool = False) -> dict[str, Any]:
+    """Poll GET /uploads/{id} (free) until the file is ready."""
+    import time as _time
+
+    from .mozart_client import check_interrupted
+    deadline = _time.monotonic() + max_wait_s
+    while True:
+        check_interrupted()
+        up = c.get(f"uploads/{upload_id}")
+        status = str(up.get("status") or "")
+        if status == "ready":
+            return up
+        if status == "failed":
+            raise MozartError(f"Mozart could not process upload {upload_id}.")
+        if status == "awaiting_file" and not just_sent:
+            raise MozartError(f"Upload {upload_id} has no file yet. Run Mozart Upload again.")
+        if _time.monotonic() >= deadline:
+            raise MozartError(f"Upload {upload_id} still {status or 'processing'} after {max_wait_s} s.")
+        c.sleep(3)
 
 
 def _clean(text: str) -> str:
@@ -438,7 +473,9 @@ class MozartCover:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "song_id": ("STRING", {"forceInput": True}),
+                "song_id": ("STRING", {"forceInput": True,
+                                       "tooltip": "A song id (from Generate, Library ...) or source_id from "
+                                                  "Mozart Upload."}),
                 "song": SONG_INPUT,
                 "prompt": ("STRING", {"multiline": True, "default": "",
                                       "tooltip": "The new style, mood and instruments."}),
@@ -469,17 +506,24 @@ class MozartCover:
             instrumental: bool = False, title: str = "", prompt_strength: float = -1.0,
             creative_variation: float = -1.0, project_id: str = "", dry_run: bool = False,
             has_key: bool | None = None, max_credits: int = 0):
-        sid = _pick(song_id, song)
+        sid = _pick(song_id, song, uploads=True)
+        up = upload_id_of(sid)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         if not prompt:
             raise MozartError("Write a prompt with the cover's new style.")
         if lyrics and instrumental:
             raise MozartError("Lyrics and instrumental can't be combined.")
+        if up and not lyrics and not instrumental:
+            raise MozartError("A cover of an uploaded file needs lyrics, or instrumental turned on.")
         _check_len("Prompt", prompt, 1000)
         _check_len("Lyrics", lyrics, 3000)
         c = client()
-        c.wait_song(sid)
-        body: dict[str, Any] = {"source_song_id": sid, "prompt": prompt, "model": "hans-2-cover"}
+        if up:
+            wait_upload(c, up)
+            body: dict[str, Any] = {"source_upload_id": up, "prompt": prompt, "model": "hans-2-cover"}
+        else:
+            c.wait_song(sid)
+            body = {"source_song_id": sid, "prompt": prompt, "model": "hans-2-cover"}
         if lyrics:
             body["lyrics"] = lyrics
         if instrumental:
@@ -503,7 +547,9 @@ class MozartEditSection:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "song_id": ("STRING", {"forceInput": True}),
+                "song_id": ("STRING", {"forceInput": True,
+                                       "tooltip": "A song id (from Generate, Library ...) or source_id from "
+                                                  "Mozart Upload."}),
                 "song": SONG_INPUT,
                 "start_seconds": ("FLOAT", {"default": 30.0, "min": 0.0, "max": 600.0, "step": 0.5}),
                 "end_seconds": ("FLOAT", {"default": 45.0, "min": 0.5, "max": 600.0, "step": 0.5}),
@@ -535,7 +581,8 @@ class MozartEditSection:
     def run(self, song_id: str, song: int, start_seconds: float, end_seconds: float, run_number: int,
             prompt: str = "", lyrics: str = "", instrumental: bool = False, title: str = "",
             project_id: str = "", dry_run: bool = False, has_key: bool | None = None, max_credits: int = 100):
-        sid = _pick(song_id, song)
+        sid = _pick(song_id, song, uploads=True)
+        up = upload_id_of(sid)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         length = float(end_seconds) - float(start_seconds)
         if not 3 <= length <= 60:
@@ -544,12 +591,15 @@ class MozartEditSection:
             raise MozartError("Give a prompt, lyrics, or both.")
         if lyrics and instrumental:
             raise MozartError("Lyrics and instrumental can't be combined.")
+        if up and not lyrics and not instrumental:
+            raise MozartError("Editing an uploaded file needs lyrics, or instrumental turned on.")
         c = client()
-        info = c.wait_song(sid)
+        info = wait_upload(c, up) if up else c.wait_song(sid)
         dur = info.get("duration_seconds")
         if dur and float(end_seconds) > float(dur):
             raise MozartError(f"end_seconds ({end_seconds:g}) is past the song's end ({float(dur):g} s).")
-        body: dict[str, Any] = {"source_song_id": sid, "start_seconds": round(float(start_seconds), 2),
+        body: dict[str, Any] = {("source_upload_id" if up else "source_song_id"): up or sid,
+                                "start_seconds": round(float(start_seconds), 2),
                                 "end_seconds": round(float(end_seconds), 2)}
         if prompt:
             body["prompt"] = prompt
@@ -735,7 +785,9 @@ class MozartMidi:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "song_id": ("STRING", {"forceInput": True}),
+                "song_id": ("STRING", {"forceInput": True,
+                                       "tooltip": "A song id (from Generate, Library ...) or source_id from "
+                                                  "Mozart Upload."}),
                 "song": SONG_INPUT,
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": WAIT_INPUT,
@@ -751,10 +803,16 @@ class MozartMidi:
 
     def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int, dry_run: bool = False,
             has_key: bool | None = None, max_credits: int = 0):
-        sid = _pick(song_id, song)
+        sid = _pick(song_id, song, uploads=True)
+        up = upload_id_of(sid)
         c = client()
-        info = c.wait_song(sid, max_wait_seconds)
-        body: dict[str, Any] = {"song_id": sid}
+        if up:
+            info = wait_upload(c, up, max_wait_seconds)
+            info = {"title": Path(str(info.get("filename") or up)).stem}
+            body: dict[str, Any] = {"upload_id": up}
+        else:
+            info = c.wait_song(sid, max_wait_seconds)
+            body = {"song_id": sid}
         if dry_run:
             out = start_job("midi", {**body, "dry_run": True}, run_number, "MIDI", c)
             return {"ui": out["ui"], "result": (_skip(), out["result"][4])}
@@ -772,7 +830,7 @@ class MozartMidi:
             data = fetch_bytes(o["url"])
             title = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(info.get("title") or sid)).strip().replace(" ", "_")[:60]
             suffix = f"-{_slug(o.get('label'))}" if o.get("label") else (f"-{n}" if len(outs) > 1 else "")
-            files.append(_save_bytes(data, f"{title or 'mozart'}_{sid[:8]}{suffix}.mid"))
+            files.append(_save_bytes(data, f"{title or 'mozart'}_{(up or sid)[:8]}{suffix}.mid"))
         text = "Saved " + ", ".join(str(f) for f in files)
         print(f"[Mozart] MIDI: {text}")
         return {"ui": {"text": [text]},

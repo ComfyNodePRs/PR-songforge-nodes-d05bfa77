@@ -207,6 +207,25 @@ def mozart_library():
     w.dump(ROOT / "examples" / "09-mozart-library.json")
 
 
+def mozart_upload():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    upc = w.node("MozartUpload", (0, 220), {"purpose": "cover", "file_path": "my_song.mp3"}, (380, 220))
+    upm = w.node("MozartUpload", (0, 480), {"purpose": "midi", "file_path": "my_song.mp3"}, (380, 220))
+    w.link(key, "has_key", upc, "has_key")
+    w.link(key, "has_key", upm, "has_key")
+    cov = w.node("MozartCover", (440, 0), {
+        "prompt": "Lo-fi hip hop, dusty drums, warm Rhodes", "instrumental": True, "dry_run": True}, (400, 460))
+    w.link(upc, "source_id", cov, "song_id")
+    w.link(key, "has_key", cov, "has_key")
+    a = w.node("MozartLoadAudio", (900, 0), {"song": 1}, (340, 220))
+    w.link(cov, "song_ids", a, "song_id")
+    mid = w.node("MozartMidi", (440, 520), {"dry_run": True}, (340, 240))
+    w.link(upm, "source_id", mid, "song_id")
+    w.link(key, "has_key", mid, "has_key")
+    w.dump(ROOT / "examples" / "10-mozart-upload-cover-midi.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -217,4 +236,5 @@ if __name__ == "__main__":
     mozart_stems()
     mozart_lyrics_song()
     mozart_library()
+    mozart_upload()
     print("ok")

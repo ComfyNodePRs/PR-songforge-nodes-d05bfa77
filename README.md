@@ -78,6 +78,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Song Info** | A song's title, lyrics, prompt, length and Mozart link. | No |
 | **Mozart Library** | Lists your songs, newest first (filter: made here, by MCP, or any), and outputs the one you pick. Load, cover, split or edit an old song without generating again. | No |
 | **Mozart Cover Art** | Makes new cover art for a song (replaces its cover) or loads the current one, as an `IMAGE`. | No (300 a day) |
+| **Mozart Upload** | Sends ComfyUI audio (for example from Suno Load Audio) or an audio file to Mozart, and outputs a `source_id` for the `song_id` input of Mozart Cover, Edit Section or MIDI. The same audio again reuses the first upload. Covers and section edits of an upload need lyrics, or instrumental on. | No (300 files a day) |
 | **Mozart Limits** | Your daily and per-minute limits, what you've used and when they reset. | No |
 
 The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
@@ -88,6 +89,7 @@ Example workflows:
 - `07-mozart-stems.json`: Generate, Stems (twoStem), then Load Stem for the vocals and the instrumental.
 - `08-mozart-lyrics-to-song.json`: Lyrics writes the words and title, Generate sings them, then Load Audio and the song's cover art.
 - `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
+- `10-mozart-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
 
 If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
 
