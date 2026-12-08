@@ -1,0 +1,430 @@
+{
+  "id": "70337204-ecf9-5056-909e-b9d2fe83a55c",
+  "revision": 0,
+  "last_node_id": 4,
+  "last_link_id": 3,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "SunoLibrary",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        380,
+        360
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "source"
+          }
+        },
+        {
+          "localized_name": "query",
+          "name": "query",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "query"
+          }
+        },
+        {
+          "localized_name": "limit",
+          "name": "limit",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "limit"
+          }
+        },
+        {
+          "localized_name": "pick",
+          "name": "pick",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "pick"
+          }
+        },
+        {
+          "localized_name": "origin",
+          "name": "origin",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "origin"
+          }
+        },
+        {
+          "localized_name": "visibility",
+          "name": "visibility",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "visibility"
+          }
+        },
+        {
+          "localized_name": "only_liked",
+          "name": "only_liked",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "only_liked"
+          }
+        },
+        {
+          "localized_name": "workspace_id",
+          "name": "workspace_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "workspace_id"
+          }
+        },
+        {
+          "localized_name": "refresh",
+          "name": "refresh",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "refresh"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "links": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "localized_name": "clip_ids",
+          "name": "clip_ids",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "list",
+          "name": "list",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLibrary"
+      },
+      "widgets_values": [
+        "my songs",
+        "",
+        5,
+        1,
+        "any",
+        "any",
+        false,
+        "",
+        0
+      ]
+    },
+    {
+      "id": 2,
+      "type": "SunoAnalyze",
+      "pos": [
+        440,
+        0
+      ],
+      "size": [
+        360,
+        200
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 1
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "max_wait_seconds",
+          "name": "max_wait_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_wait_seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "bpm",
+          "name": "bpm",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "key",
+          "name": "key",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "time_signature",
+          "name": "time_signature",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "sections",
+          "name": "sections",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "tags",
+          "name": "tags",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "beats_json",
+          "name": "beats_json",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoAnalyze"
+      },
+      "widgets_values": [
+        1,
+        240
+      ]
+    },
+    {
+      "id": 3,
+      "type": "SunoLyricTiming",
+      "pos": [
+        440,
+        240
+      ],
+      "size": [
+        360,
+        200
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 2
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_files",
+          "name": "save_files",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_files"
+          }
+        },
+        {
+          "localized_name": "max_wait_seconds",
+          "name": "max_wait_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_wait_seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "srt",
+          "name": "srt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "lrc",
+          "name": "lrc",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "words_json",
+          "name": "words_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLyricTiming"
+      },
+      "widgets_values": [
+        1,
+        true,
+        240
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SunoListen",
+      "pos": [
+        440,
+        480
+      ],
+      "size": [
+        360,
+        260
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 3
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "question",
+          "name": "question",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "question"
+          }
+        },
+        {
+          "localized_name": "max_wait_seconds",
+          "name": "max_wait_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_wait_seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "answer",
+          "name": "answer",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "answer_json",
+          "name": "answer_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoListen"
+      },
+      "widgets_values": [
+        1,
+        "Describe the genre, mood, instruments and vocals. End with a JSON block with bpm, key and mood.",
+        240
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "STRING"
+    ],
+    [
+      2,
+      1,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      1,
+      0,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}

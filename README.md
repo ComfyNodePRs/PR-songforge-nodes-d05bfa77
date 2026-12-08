@@ -58,6 +58,14 @@ Work with songs you already have instead of paying for new ones.
 | **Suno Upload Audio** | Sends a ComfyUI `AUDIO` (mp3 320 kbps or wav) or an audio file (`file_path`, relative to ComfyUI's `input` folder) to your Suno library and outputs its clip id, ready for Cover, Extend, Stems and Load Audio. Each distinct file is uploaded once; running it again reuses the first upload (remembered in `user/suno/uploads.json`). Needs Suno's upload feature on your plan. Suno transcribes the lyrics. | No |
 | **Suno Song Info** | Title, lyrics, style, length, suno.com link and cover image (`IMAGE`) of a song. Connect `lyrics` and `style` to Generate (Custom) or Cover to reuse them. | No |
 
+### Analysis nodes (free)
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Analyze** | BPM, key, time signature, sections with start times, every beat (`beats_json`, for cutting video on downbeats) and tags for the voice, instruments, genre and mood. Waits while Suno computes it the first time. | No |
+| **Suno Lyric Timing** | When each word is sung, as SRT subtitles and LRC karaoke text; saves `<id>.srt` and `<id>.lrc` to `output/suno`. | No |
+| **Suno Listen** | Ask Suno's music agent anything about a song. Ask for a JSON block and the fields come out in `answer_json`. Suno allows 200 questions a day. | No |
+
 ### Prompt helpers (from the Suno lyrics/styles reference guide)
 
 | Node | What it does |
@@ -75,6 +83,7 @@ Example workflows, in `examples/`. Sign in first.
 - `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
 - `08-library-song.json`: Library (your newest song), Song Info and Load Audio. Free.
+- `10-analyze-song.json`: Library, then Analyze, Lyric Timing and Listen on your newest song. Free.
 - `09-upload-and-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
 
 ## MozartAI backend

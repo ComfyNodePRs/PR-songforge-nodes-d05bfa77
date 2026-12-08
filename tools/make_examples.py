@@ -194,6 +194,17 @@ def upload_cover():
     w.dump(ROOT / "examples" / "09-upload-and-cover.json")
 
 
+def analyze():
+    w = WF()
+    lib = w.node("SunoLibrary", (0, 0), {"source": "my songs", "limit": 5, "pick": 1}, (380, 360))
+    a = w.node("SunoAnalyze", (440, 0), {"song": 1}, (360, 200))
+    t = w.node("SunoLyricTiming", (440, 240), {"song": 1}, (360, 200))
+    q = w.node("SunoListen", (440, 480), {"song": 1}, (360, 260))
+    for n in (a, t, q):
+        w.link(lib, "clip_id", n, "clip_id")
+    w.dump(ROOT / "examples" / "10-analyze-song.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
@@ -204,4 +215,5 @@ if __name__ == "__main__":
     mozart_stems()
     library()
     upload_cover()
+    analyze()
     print("ok")
