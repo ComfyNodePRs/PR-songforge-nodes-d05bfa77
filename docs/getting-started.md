@@ -65,7 +65,7 @@ When it worked, **Add Node** has a **Suno** and a **Mozart** category, and the c
 1. **Sign in.** In ComfyUI's top menu choose **Extensions → Suno → Suno: Sign in**. Your browser opens Suno's approval page. Approve it, and the tab says "Suno is connected to ComfyUI". You only do this once; the sign-in refreshes itself.
    (No menu? Add the **Suno Sign In** node, leave `action` on `sign in`, and queue it.)
 2. **Check your account.** Add **Suno Account** and queue it. It shows your plan and credits. This is free.
-3. **Open the first example.** Open `examples/suno/01-simple-song.json` (see [Opening the example workflows](examples.md#opening-the-example-workflows)). It has **Suno Generate (Simple)** and two **Suno Load Audio** nodes.
+3. **Open the first example.** Open `example_workflows/suno-01-simple-song.json` (see [Opening the example workflows](examples.md#opening-the-example-workflows)). It has **Suno Generate (Simple)** and two **Suno Load Audio** nodes.
 4. **Try a dry run first** (optional, free). Turn on `dry_run` on the Generate node and queue. It shows the estimated price and your credits, and creates nothing.
 5. **Make the song.** Turn `dry_run` off, write a description, and queue the whole workflow. Generate costs about 10 credits and makes 2 songs. Load Audio waits until each song is ready, plays it on the node and saves it to `ComfyUI/output/suno/`.
 
@@ -78,12 +78,12 @@ Tip: for cheap test runs, set `duration_seconds` to something short like 20 and 
 ## Your first Mozart song
 
 1. **Add your API key.** Add **Mozart API Key**, paste your key into `api_key`, and queue it. The key is saved to `ComfyUI/user/suno/mozart.json` and the box empties itself, so the key isn't stored in your workflow.
-2. **Open** `examples/mozart/01-song.json`. It has API Key, Account, **Mozart Generate** and two **Mozart Load Audio** nodes.
+2. **Open** `example_workflows/mozart-01-song.json`. It has API Key, Account, **Mozart Generate** and two **Mozart Load Audio** nodes.
 ![Mozart API Key, Account, Generate and two Load Audio nodes](images/mozart-01-song.png)
 
 3. Write a `prompt` (and lyrics if you want; empty lyrics means Mozart writes them) and queue. Mozart Generate costs 25 credits for 2 songs. The songs are saved to `ComfyUI/output/mozart/`.
 
-No API key, but a Mozart Creator plan? Use the MCP nodes instead: open `examples/mozart/07-mcp-song.json` and see [Mozart setup](mozart-setup.md#mcp-account-sign-in-plan-credits).
+No API key, but a Mozart Creator plan? Use the MCP nodes instead: open `example_workflows/mozart-07-mcp-song.json` and see [Mozart setup](mozart-setup.md#mcp-account-sign-in-plan-credits).
 
 ## Where to go next
 

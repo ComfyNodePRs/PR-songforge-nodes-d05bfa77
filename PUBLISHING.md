@@ -5,7 +5,7 @@ You only do steps 1-3 once.
 
 1. **Create a publisher.** Sign in at https://registry.comfy.org and create a publisher. The publisher id
    appears after `@` on your profile page. You can't change it later.
-2. **Put the id in `pyproject.toml`** under `[tool.comfy]`: `PublisherId = "<your id>"`.
+2. **Put the id in `pyproject.toml`** under `[tool.comfy]`: `PublisherId = "<your id>"`. Done: it is `nuralistech`.
    Check `name` too: it is the node pack's permanent id on the registry. It must not contain "ComfyUI"
    and it can never be changed after the first publish. It is `songforge-nodes`
    (display name "SongForge"). Keep it: the name covers Suno, Mozart and later backends such as Ace Data.

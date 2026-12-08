@@ -16,7 +16,7 @@ They also work for Mozart: connect `style` to Mozart Generate's `prompt` and `ly
 
 Hypnotic trance, warehouse techno, hard industrial techno, acid techno, old-school breakbeat rave, hard trance and peak-time rave, dance-pop, Nordic neofolk, Korean-inspired dance-pop, dream pop, uplifting trance-pop, arena synth-rock ballad, jazz-rap, Americana folk, progressive metalcore, minimal chamber pop, indie vocal ensemble pop, dark melodic trap and cinematic folk-orchestral pop.
 
-Connect its four outputs to **Suno Generate (Custom)**, queue, and change things from there. See `examples/suno/02-custom-recipe.json`.
+Connect its four outputs to **Suno Generate (Custom)**, queue, and change things from there. See `example_workflows/suno-02-custom-recipe.json`.
 
 ## Lyrics Section: build lyrics a section at a time
 
@@ -27,7 +27,7 @@ Each **Suno Lyrics Section** node adds one section:
 - `delivery` (optional): a delivery cue such as `Spoken Word`, `Whispered`, `Female Lead`, `Duet`.
 - `text`: the words. Leave it empty for an instrumental passage.
 
-Chain them: connect each node's `lyrics` output to the next node's `lyrics_in`. The last one goes to Generate (Custom). See `examples/suno/03-custom-builders.json`.
+Chain them: connect each node's `lyrics` output to the next node's `lyrics_in`. The last one goes to Generate (Custom). See `example_workflows/suno-03-custom-builders.json`.
 
 ## Style Builder: write the Style field in the right order
 

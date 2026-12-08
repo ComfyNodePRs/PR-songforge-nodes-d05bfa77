@@ -45,7 +45,7 @@ On Mozart's approval page the app is called **ComfyUI Music Nodes**. That's Song
 
 ![Mozart Sign In (MCP), MCP Generate and two MCP Load Audio nodes](images/mozart-07-mcp-song.png)
 
-**Try it for free.** `examples/mozart/07-mcp-song.json` signs in, then has MCP Generate with `dry_run` on, which only shows the price. **Mozart MCP Tool** calls Mozart's free tools (`whoami`, `get_credit_balance`, `get_limits`, `list_songs`, `get_song`, `estimate_cost` and more), or lists every tool with its inputs. It refuses paid tools.
+**Try it for free.** `example_workflows/mozart-07-mcp-song.json` signs in, then has MCP Generate with `dry_run` on, which only shows the price. **Mozart MCP Tool** calls Mozart's free tools (`whoami`, `get_credit_balance`, `get_limits`, `list_songs`, `get_song`, `estimate_cost` and more), or lists every tool with its inputs. It refuses paid tools.
 
 Mozart doesn't publish the exact inputs of its MCP tools, so the nodes read them from the server each session and send only the arguments a tool accepts. If an input was left out, the node's text says so.
 

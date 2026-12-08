@@ -4,6 +4,7 @@ All notable changes to SongForge. Versions follow `version` in `pyproject.toml`.
 
 ## Unreleased
 
+- Example workflows moved to `example_workflows/` (named `suno-01-simple-song.json` and so on) with a picture each, so ComfyUI's template browser lists them under songforge-nodes.
 - Full documentation in `docs/`: getting started, Suno sign-in, Mozart setup, credits and cost safety, example workflows, prompt helpers, troubleshooting, FAQ and privacy.
 - Node reference for all 53 nodes, generated from the code by `tools/make_node_docs.py`; a test keeps it in sync.
 - Screenshots of the example workflows in the README.

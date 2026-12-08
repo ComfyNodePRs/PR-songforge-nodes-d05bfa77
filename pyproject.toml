@@ -16,8 +16,8 @@ Documentation = "https://github.com/KennethEhmsen/songforge-nodes/tree/main/docs
 "Bug Tracker" = "https://github.com/KennethEhmsen/songforge-nodes/issues"
 
 [tool.comfy]
-# Fill in PublisherId after creating a publisher on https://registry.comfy.org
-PublisherId = ""
+# Publisher on https://registry.comfy.org (can never change)
+PublisherId = "nuralistech"
 DisplayName = "SongForge"
 Icon = ""
 includes = []
