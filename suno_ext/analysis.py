@@ -102,9 +102,18 @@ def summarize_analysis(a: dict[str, Any]) -> dict[str, Any]:
     if isinstance(labels, dict):
         labels = ", ".join(f"{k}: {v if not isinstance(v, list) else '/'.join(map(str, v))}" for k, v in labels.items())
     elif isinstance(labels, list):
-        labels = ", ".join(map(str, labels))
+        labels = ", ".join(_label_text(x) for x in labels)
     return {"bpm": bpm or 0.0, "key": str(key), "meter": str(meter), "sections": "\n".join(lines),
             "beats": beats if isinstance(beats, list) else [], "tags": "; ".join(x for x in (terms, labels) if x)}
+
+
+def _label_text(x: Any) -> str:
+    """{'label': 'vocal:singing', 'probability': 0.99} -> 'singing 99%'."""
+    if not isinstance(x, dict):
+        return str(x)
+    name = str(x.get("label") or x.get("name") or x.get("tag") or "?").rsplit(":", 1)[-1].replace("_", " ")
+    p = _num(_get(x, "probability", "score", "confidence"))
+    return f"{name} {round(p * 100)}%" if p is not None and p <= 1 else (f"{name} {p:g}" if p is not None else name)
 
 
 class SunoAnalyze:
@@ -160,15 +169,23 @@ def word_times(w: dict[str, Any]) -> tuple[float | None, float | None]:
     return _num(_get(w, "start_s", "start", "start_time")), _num(_get(w, "end_s", "end", "end_time"))
 
 
+_SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.!?;:)\]])")
+
+
 def lyric_lines(words: list[dict[str, Any]]) -> list[tuple[float, float, str]]:
     """Group aligned words into sung lines (start, end, text); bracket cues are dropped."""
     lines: list[tuple[float, float, str]] = []
     cur: list[str] = []
     start = end = None
+    # Suno sends sub-word tokens ('pi', 'cks ') whose own spaces mark the word ends. Only when no
+    # token carries a space are the tokens whole words that need a space between them.
+    spaced = any(str(w.get("word") or w.get("text") or "") != str(w.get("word") or w.get("text") or "").strip()
+                 for w in words)
 
     def flush():
         nonlocal cur, start, end
-        text = " ".join(" ".join(cur).split())
+        text = " ".join(("".join(cur) if spaced else " ".join(cur)).split())
+        text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
         if text and start is not None:
             lines.append((start, end if end is not None else start, text))
         cur, start, end = [], None, None
@@ -185,7 +202,7 @@ def lyric_lines(words: list[dict[str, Any]]) -> list[tuple[float, float, str]]:
             if start is None:
                 start = s
             end = e if e is not None else end
-            cur.append(piece.strip())
+            cur.append(piece if spaced else piece.strip())
     flush()
     return lines
 
