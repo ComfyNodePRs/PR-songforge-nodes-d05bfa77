@@ -72,7 +72,7 @@ def custom():
     w = WF()
     rec = w.node("SunoGenreRecipe", (0, 0), {"recipe": "Hypnotic trance - Subharmonic Orbit"}, (340, 140))
     gen = w.node("SunoGenerateCustom", (400, 0), {}, (400, 560))
-    chk = w.node("SunoPromptCheck", (400, 620), {}, (400, 200))
+    chk = w.node("SunoPromptCheck", (400, 700), {}, (400, 200))
     a = w.node("SunoLoadAudio", (860, 0), {"song": 1}, (340, 220))
     b = w.node("SunoLoadAudio", (860, 280), {"song": 2}, (340, 220))
     for out, inp in (("lyrics", "lyrics"), ("style", "style"), ("title", "title"), ("exclude", "exclude")):
@@ -99,7 +99,7 @@ def builders():
     }, (400, 480))
     gen = w.node("SunoGenerateCustom", (860, 0), {"title": "Concrete Signal",
                                                   "exclude": "festival supersaw leads, trap hi-hat rolls"}, (400, 560))
-    chk = w.node("SunoPromptCheck", (860, 620), {}, (400, 200))
+    chk = w.node("SunoPromptCheck", (860, 700), {}, (400, 200))
     a = w.node("SunoLoadAudio", (1320, 0), {"song": 1}, (340, 220))
     w.link(s1, "lyrics", s2, "lyrics_in")
     w.link(s2, "lyrics", s3, "lyrics_in")
@@ -210,10 +210,10 @@ def more_audio():
     w = WF()
     snd = w.node("SunoSounds", (0, 0), {"description": "dusty boom bap drum loop", "loop": True, "tempo": 90,
                                         "dry_run": True}, (380, 300))
-    sp = w.node("SunoSpeech", (0, 340), {"text": "Welcome to the late show. Here are three new songs.",
+    sp = w.node("SunoSpeech", (0, 400), {"text": "Welcome to the late show. Here are three new songs.",
                                          "style": "calm late-night radio host", "dry_run": True}, (380, 460))
     a = w.node("SunoLoadAudio", (440, 0), {"song": 1}, (340, 220))
-    b = w.node("SunoLoadAudio", (440, 340), {"song": 1}, (340, 220))
+    b = w.node("SunoLoadAudio", (440, 400), {"song": 1}, (340, 220))
     w.link(snd, "clip_ids", a, "clip_id")
     w.link(sp, "clip_ids", b, "clip_id")
     w.dump(ROOT / "examples" / "suno" / "09-sounds-speech.json")

@@ -12,7 +12,7 @@ keywords = ["suno", "mozart", "music", "audio", "song", "mcp", "lyrics", "stems"
 
 [project.urls]
 Repository = "https://github.com/KennethEhmsen/songforge-nodes"
-Documentation = "https://github.com/KennethEhmsen/songforge-nodes#readme"
+Documentation = "https://github.com/KennethEhmsen/songforge-nodes/tree/main/docs"
 "Bug Tracker" = "https://github.com/KennethEhmsen/songforge-nodes/issues"
 
 [tool.comfy]
