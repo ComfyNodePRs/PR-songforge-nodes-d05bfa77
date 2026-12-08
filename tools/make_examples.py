@@ -53,6 +53,9 @@ class WF:
                 "last_node_id": len(self.nodes), "last_link_id": len(self.links),
                 "nodes": self.nodes, "links": self.links, "groups": [], "config": {},
                 "extra": {"ds": {"scale": 1, "offset": [0, 0]}}, "version": 0.4}
+        # ComfyUI's template browser only lists example_workflows/*.json (no subfolders), so the
+        # backend goes into the file name: example_workflows/suno-01-simple-song.json.
+        path = ROOT / "example_workflows" / f"{path.parent.name}-{path.name}"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 

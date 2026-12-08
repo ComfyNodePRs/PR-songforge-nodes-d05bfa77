@@ -7,12 +7,15 @@ import pytest
 
 from suno_ext.nodes import NODE_CLASS_MAPPINGS as M
 
-EXAMPLES = sorted((Path(__file__).parent.parent / "examples").glob("*/*.json"))
+FOLDER = Path(__file__).parent.parent / "example_workflows"
+EXAMPLES = sorted(FOLDER.glob("*.json"))
 
 
 def test_examples_found():
     assert len(EXAMPLES) >= 17
-    assert not list((Path(__file__).parent.parent / "examples").glob("*.json")), "examples go in suno/ or mozart/"
+    assert all(p.name.startswith(("suno-", "mozart-")) for p in EXAMPLES), "name examples suno-* or mozart-*"
+    # ComfyUI's template browser shows <name>.jpg as the thumbnail.
+    assert all(p.with_suffix(".jpg").exists() for p in EXAMPLES), "run tools/make_thumbnails (see docs/examples.md)"
 
 
 def widget_specs(cls):

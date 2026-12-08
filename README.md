@@ -33,12 +33,12 @@ More detail: [Getting started](docs/getting-started.md).
 **Suno**
 
 1. Choose **Extensions → Suno → Suno: Sign in** and approve in the browser tab that opens.
-2. Open `examples/suno/01-simple-song.json`, write a description, and queue. That's about 10 credits for two songs, saved to `ComfyUI/output/suno/`.
+2. Open the **suno-01-simple-song** template (**Templates** in the left sidebar → songforge-nodes, or the file `example_workflows/suno-01-simple-song.json`), write a description, and queue. That's about 10 credits for two songs, saved to `ComfyUI/output/suno/`.
 
 **Mozart**
 
 1. Add **Mozart API Key**, paste your key from <https://mozartai.com/developers/account>, and queue once. The key is saved and the box empties itself.
-2. Open `examples/mozart/01-song.json`, write a prompt, and queue. That's 25 credits for two songs, saved to `ComfyUI/output/mozart/`.
+2. Open `example_workflows/mozart-01-song.json`, write a prompt, and queue. That's 25 credits for two songs, saved to `ComfyUI/output/mozart/`.
 
 No API credits, but a Mozart Creator plan? Use the **Mozart Sign In (MCP)** nodes instead: [Mozart setup](docs/mozart-setup.md).
 
@@ -64,7 +64,7 @@ Every node, with all its inputs and outputs: [Suno node reference](docs/nodes/su
 
 ## Example workflows
 
-17 small workflows in [`examples/suno`](examples/suno) and [`examples/mozart`](examples/mozart): simple and custom songs, extend, stems, your library, upload and cover, analysis, sounds and speech, MIDI, instrument loops and Mozart MCP. Many start with `dry_run` on, so opening them spends nothing. See [Example workflows](docs/examples.md) for what each one does and costs.
+17 small workflows in [`example_workflows`](example_workflows), also listed in ComfyUI's template browser under **songforge-nodes**: simple and custom songs, extend, stems, your library, upload and cover, analysis, sounds and speech, MIDI, instrument loops and Mozart MCP. Many start with `dry_run` on, so opening them spends nothing. See [Example workflows](docs/examples.md) for what each one does and costs.
 
 ![Suno Stems split into vocals and instrumental](https://raw.githubusercontent.com/KennethEhmsen/songforge-nodes/main/docs/images/suno-05-stems.png)
 

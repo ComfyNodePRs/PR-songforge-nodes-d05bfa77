@@ -20,7 +20,7 @@ Start here when something doesn't work. Most messages from SongForge say what to
 | --- | --- |
 | Which Python do I use? | Portable build: `python_embeded\python.exe` in the portable folder. Desktop app or venv: activate ComfyUI's environment first. Installing into your system Python does nothing for ComfyUI. |
 | Renaming or moving the `songforge-nodes` folder fails with "in use" | Close Explorer windows and terminals that are inside the folder, and ComfyUI itself, then try again. |
-| Drag and drop of a workflow file doesn't work | Copy the `examples/suno` and `examples/mozart` folders to `ComfyUI/user/default/workflows/songforge-nodes/` and open them from the Workflows panel (press `W`). |
+| Drag and drop of a workflow file doesn't work | Open the examples from **Templates** in the left sidebar → songforge-nodes, or copy the files from `example_workflows` to `ComfyUI/user/default/workflows/songforge-nodes/` and open them from the Workflows panel (press `W`). |
 | `git status` shows every file changed | Line endings only (CRLF). Nothing is really changed; `git config core.autocrlf true` hides it. |
 | Setting an environment variable | In the terminal you start ComfyUI from: `set SUNO_OAUTH_PORT=8766`, then start ComfyUI. For the portable build you can put that line at the top of your `run_*.bat` file. |
 | The firewall asks about Python at sign-in | That's the short-lived sign-in listener on `localhost`. It only needs local access; you can allow it for private networks or deny outside access. |
