@@ -521,7 +521,14 @@ def _expired(output: dict[str, Any], now: datetime | None = None) -> bool:
 
 
 def stem_outputs(job: dict[str, Any]) -> list[dict[str, Any]]:
-    return [o for o in job.get("outputs") or [] if isinstance(o, dict) and o.get("type") == "stem"]
+    """Stem files of a stems job. Accepts type 'stem', and labelled 'audio' outputs in case the API
+    reports a part that way."""
+    return [o for o in job.get("outputs") or [] if isinstance(o, dict)
+            and (o.get("type") == "stem" or (o.get("type") == "audio" and o.get("label")))]
+
+
+SILENT_NOTE = ("Mozart leaves out stems that are silent, so a song without singing has no vocals stem. "
+               "Listen to the song with Mozart Load Audio to check.")
 
 
 def find_stem(outputs: list[dict[str, Any]], label: str) -> dict[str, Any] | None:
@@ -585,12 +592,22 @@ class MozartStems:
             raise MozartError(f"Mozart started no stems job: {json.dumps(res)[:300]}")
         print(f"[Mozart] Stems: splitting {sid} ({mode}), job {job_id}")
         job = _job_result(c.wait_jobs([job_id], "complete", max_wait_seconds)[0])
+        try:  # The full job (free) in case the wait reply listed fewer outputs.
+            full = c.get(f"jobs/{job_id}")
+            if len(stem_outputs(full)) >= len(stem_outputs(job)):
+                job = full
+        except MozartError:
+            pass
         stems = stem_outputs(job)
+        print("[Mozart] Stems: outputs " + ", ".join(
+            f"{o.get('type')}:{o.get('label')}" for o in job.get("outputs") or [] if isinstance(o, dict)))
         if not stems:
             raise MozartError(f"The stems job finished without stems: {json.dumps(job)[:300]}")
         labels = [str(s.get("label") or "?") for s in stems]
         summary = f"Stems job {job_id}: {len(stems)} stems ({', '.join(labels)})" + (
             f", {job['credits_charged']} credits" if job.get("credits_charged") is not None else "")
+        if not any("vocal" in lb.lower() for lb in labels):
+            summary += f"\nNo vocals stem. {SILENT_NOTE}"
         print(f"[Mozart] {summary}")
         return {"ui": {"text": [summary]},
                 "result": (json.dumps(job, indent=2, ensure_ascii=False), ",".join(labels), summary)}
@@ -608,7 +625,12 @@ class MozartLoadStem:
                           "tooltip": "Stem label, e.g. vocals, instrumental, drums, bass. "
                                      "Mozart Stems lists the labels it got."}),
             },
-            "optional": {"save_file": ("BOOLEAN", {"default": True})},
+            "optional": {
+                "save_file": ("BOOLEAN", {"default": True}),
+                "if_missing": (["skip", "error"], {"default": "skip",
+                               "tooltip": "When the split has no such stem (Mozart leaves out silent "
+                                          "ones): 'skip' quietly skips the nodes after this one."}),
+            },
         }
 
     RETURN_TYPES = ("AUDIO", "STRING")
@@ -617,7 +639,7 @@ class MozartLoadStem:
     CATEGORY = EDIT_CATEGORY
     OUTPUT_NODE = True
 
-    def run(self, stems_json: str, label: str, save_file: bool = True):
+    def run(self, stems_json: str, label: str, save_file: bool = True, if_missing: str = "skip"):
         try:
             job = json.loads(stems_json)
         except ValueError:
@@ -625,13 +647,17 @@ class MozartLoadStem:
         if not isinstance(job, dict) or not job.get("id"):
             raise MozartError("stems_json is empty. (Was Mozart Stems a dry run?)")
         stem = find_stem(stem_outputs(job), label)
-        if stem and (_expired(stem) or not stem.get("url")):
-            # Links are short-lived: ask for the job again (free) for fresh ones.
+        if not stem or _expired(stem) or not stem.get("url"):
+            # Ask for the job again (free): links are short-lived, and the list may have grown.
             job = client().get(f"jobs/{job['id']}")
             stem = find_stem(stem_outputs(job), label)
         if not stem or not stem.get("url"):
             have = ", ".join(str(s.get("label")) for s in stem_outputs(job)) or "nothing"
-            raise MozartError(f"No '{label}' stem in this split. It has: {have}.")
+            msg = f"No '{label}' stem in this split. It has: {have}. {SILENT_NOTE}"
+            if if_missing == "error":
+                raise MozartError(msg)
+            print(f"[Mozart] Load Stem: {msg} Skipping the nodes after this one.")
+            return {"ui": {"text": [msg]}, "result": (_skip(), _skip())}
         data = fetch_bytes(stem["url"])
         name = str(stem.get("label") or label)
         audio = decode_audio(data)

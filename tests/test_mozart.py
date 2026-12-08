@@ -315,7 +315,7 @@ def test_stems_then_load_stem(use, monkeypatch, tmp_path):
     r = use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready"}),
              ("POST", "songs/s1/stems"): lambda kw: ok({"job": job(kind="stems", jid="st1")}, 202),
              ("POST", "jobs/wait"): lambda kw: ok({"jobs": [STEMS_DONE], "all_settled": True}),
-             ("GET", "jobs/st1"): ok(fresh)})
+             ("GET", "jobs/st1"): lambda kw: ok(fresh)})
     out = mz.MozartStems().run("s1", 1, "twoStem", 1, 600)
     stems_json, labels, summary = out["result"]
     assert labels == "Vocals,Backing Vocals,Instrumental" and "69 credits" in summary
@@ -330,7 +330,10 @@ def test_stems_then_load_stem(use, monkeypatch, tmp_path):
     assert mz.MozartLoadStem().run(stems_json, "instrumental", save_file=False)["result"][1] == "Instrumental"
     assert fetched == ["https://cdn.example/v.wav", "https://cdn.example/i-fresh.wav"]
     with pytest.raises(mc.MozartError, match="It has"):
-        mz.MozartLoadStem().run(stems_json, "drums")
+        mz.MozartLoadStem().run(stems_json, "drums", if_missing="error")
+    # Default: a missing stem skips the nodes after it instead of failing the run.
+    out = mz.MozartLoadStem().run(stems_json, "drums")
+    assert out["result"] == ("", "") and "silent" in out["ui"]["text"][0]
 
 
 def test_failed_job_reports_refund(use):
@@ -372,3 +375,27 @@ def test_nodes_registered():
     for name in mz.NODE_CLASS_MAPPINGS:
         assert name in NODE_CLASS_MAPPINGS and name in NODE_DISPLAY_NAME_MAPPINGS
         NODE_CLASS_MAPPINGS[name].INPUT_TYPES()
+
+
+def test_stems_instrumental_only_song_notes_missing_vocals(use):
+    only = job("succeeded", kind="stems", jid="st2", outputs=[
+        {"type": "stem", "label": "Instrumental", "url": "https://cdn.example/i.wav"}])
+    use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready"}),
+         ("POST", "songs/s1/stems"): lambda kw: ok({"job": job(kind="stems", jid="st2")}, 202),
+         ("POST", "jobs/wait"): lambda kw: ok({"jobs": [only], "all_settled": True}),
+         ("GET", "jobs/st2"): lambda kw: ok(only)})
+    out = mz.MozartStems().run("s1", 1, "twoStem", 1, 600)
+    assert out["result"][1] == "Instrumental" and "No vocals stem" in out["result"][2]
+
+
+def test_stems_uses_full_job_when_wait_reply_is_short(use):
+    short = job("succeeded", kind="stems", jid="st3", outputs=[
+        {"type": "stem", "label": "Instrumental", "url": "https://cdn.example/i.wav"}])
+    full = job("succeeded", kind="stems", jid="st3", outputs=[
+        {"type": "stem", "label": "Vocals", "url": "https://cdn.example/v.wav"},
+        {"type": "stem", "label": "Instrumental", "url": "https://cdn.example/i.wav"}])
+    use({("GET", "songs/s1"): ok({"id": "s1", "status": "ready"}),
+         ("POST", "songs/s1/stems"): lambda kw: ok({"job": job(kind="stems", jid="st3")}, 202),
+         ("POST", "jobs/wait"): lambda kw: ok({"jobs": [short], "all_settled": True}),
+         ("GET", "jobs/st3"): lambda kw: ok(full)})
+    assert mz.MozartStems().run("s1", 1, "twoStem", 1, 600)["result"][1] == "Vocals,Instrumental"
