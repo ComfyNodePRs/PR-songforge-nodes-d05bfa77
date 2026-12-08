@@ -139,6 +139,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Stems** | Splits a song: `twoStem` (vocals, instrumental, backing vocals) or `fourStem` (up to nine instruments). Waits for the result. | **Yes**, about 23 per minute of song |
 | **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
 | **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. Has `dry_run`. | **Yes**, 16 per run |
+| **Mozart Master** | Masters a song for release loudness, in place. Mozart replaces the song's audio for good, so the node has three guards: `dry_run` is on by default and only shows the price; you must type the price (725) into `confirm`; and it saves the unmastered song as wav to `output/mozart` first. Afterwards Load Audio gets the master, and flac and m4a work for it. | **Yes**, 725 per song |
 | **Mozart Lyrics** | Writes lyrics and a title from a short prompt (optional language). Connect them to Mozart Generate. Same prompt + same `run_number` gives the same lyrics back. | No (500 a day) |
 | **Mozart Song Info** | A song's title, lyrics, prompt, length and Mozart link. | No |
 | **Mozart Library** | Lists your songs, newest first (filter: made here, by MCP, or any), and outputs the one you pick. Load, cover, split or edit an old song without generating again. | No |
@@ -146,7 +147,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Upload** | Sends ComfyUI audio (for example from Suno Load Audio) or an audio file to Mozart, and outputs a `source_id` for the `song_id` input of Mozart Cover, Edit Section or MIDI. The same audio again reuses the first upload. Covers and section edits of an upload need lyrics, or instrumental on. | No (300 files a day) |
 | **Mozart Limits** | Your daily and per-minute limits, what you've used and when they reset. | No |
 
-Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes. Mastering (725 credits) is not wrapped as a node on purpose.
+Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes.
 
 Example workflows:
 
