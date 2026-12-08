@@ -5,9 +5,9 @@ from suno_ext.mcp_client import MCPClient, MCPError
 
 SCHEMAS = {
     "create_song": {"properties": {k: {} for k in (
-        "prompt", "lyrics", "instrumental", "title", "vocal_gender", "prompt_strength",
+        "prompt", "lyrics", "instrumental", "title", "model", "vocal_gender", "prompt_strength",
         "lyrics_strength", "creative_variation", "dry_run", "idempotency_key")}},
-    "get_job": {"properties": {"job_id": {}}},
+    "get_job": {"properties": {"job_ids": {}, "wait_seconds": {}, "until": {}}},
     "get_download_link": {"properties": {"song_id": {}, "format": {}}},
     "whoami": {"properties": {}},
 }
@@ -74,7 +74,7 @@ def test_generate_drops_args_the_schema_lacks(fake):
     schemas = dict(SCHEMAS, create_song={"properties": {"prompt": {}, "dry_run": {}}})
     f = fake(schemas=schemas, replies={"create_song": {"estimate": {"credits": 25}}})
     out = mm.MozartMCPGenerate().run("x", False, 1, vocal_gender="male", dry_run=True)
-    assert f.calls[0] == ("create_song", {"prompt": "x", "dry_run": True})
+    assert f.calls[0] == ("create_song", {"prompt": "x", "dry_run": True})  # model dropped too
     text = out["ui"]["text"][0]
     assert "25 credits" in text and "vocal_gender" in text
 
@@ -117,7 +117,7 @@ def test_load_audio_finds_link_in_text(fake, monkeypatch):
 
 def test_tool_node_lists_and_refuses_paid(fake):
     fake(replies={"whoami": {"_text": "kenneth"}})
-    assert "get_job(job_id)" in mm.MozartMCPTool().run("list tools")["result"][0]
+    assert "get_job(job_ids, wait_seconds, until)" in mm.MozartMCPTool().run("list tools")["result"][0]
     assert mm.MozartMCPTool().run("whoami", "{}")["result"][0] == "kenneth"
     with pytest.raises(MCPError):
         mm.MozartMCPTool().run("create_song", "{}")
@@ -134,3 +134,11 @@ def test_dry_run_price_from_balance_operations(fake):
                       {"operation": "songs.create", "credits": 25, "per": "request"}]}})
     text = mm.MozartMCPGenerate().run("x", True, 1)["ui"]["text"][0]
     assert "costs 25 credits" in text and "1292 -> 1267" in text
+
+
+def test_get_job_uses_live_schema(fake):
+    f = fake(replies={"create_song": {"job": {"id": "j1", "status": "queued"}},
+                      "get_job": {"jobs": [{"id": "j1", "status": "succeeded", "song_ids": ["a", "b"]}]}})
+    mm.MozartMCPGenerate().run("x", False, 1, dry_run=False)
+    assert f.calls[0][1]["model"] == "hans-2"
+    assert f.calls[1] == ("get_job", {"job_ids": ["j1"], "wait_seconds": 8})

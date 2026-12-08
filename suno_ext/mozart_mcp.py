@@ -33,6 +33,9 @@ SIGNED_IN = ("BOOLEAN", {"forceInput": True,
 FREE_TOOLS = ("whoami", "get_credit_balance", "get_limits", "list_models", "list_songs", "get_song",
               "get_job", "get_waveform", "get_download_link", "estimate_cost", "write_lyrics",
               "update_song", "cancel_job")
+# Mozart's live tool list (2026-12-08): get_job(job_ids, wait_seconds, until),
+# create_song(prompt, lyrics, instrumental, title, model, duration_seconds, prompt_strength,
+# lyrics_strength, creative_variation, vocal_gender, project_id, dry_run, idempotency_key).
 DONE = {"succeeded", "completed", "complete", "done", "success"}
 FAILED = {"failed", "error", "canceled", "cancelled", "expired"}
 
@@ -166,6 +169,8 @@ def wait_job(c: MCPClient, job_id: str, max_wait_s: int, sleep=time.sleep) -> di
     p = props("get_job", c) or {}
     if "job_ids" in p and "job_id" not in p:
         args: dict[str, Any] = {"job_ids": [job_id]}
+        if "wait_seconds" in p:
+            args["wait_seconds"] = 8
     else:
         args = {"job_id" if ("job_id" in p or not p) else next(iter(p)): job_id}
     deadline = time.monotonic() + max_wait_s
@@ -295,6 +300,9 @@ class MozartMCPGenerate:
                                        "Turn off to make the songs."}),
                 "max_wait_seconds": ("INT", {"default": 600, "min": 30, "max": 1800}),
                 "signed_in": SIGNED_IN,
+                "model": (["hans-2"], {"default": "hans-2",
+                          "tooltip": "Mozart has one song model today. Mozart MCP Tool > list_models shows "
+                                     "what your account offers."}),
             },
         }
 
@@ -309,13 +317,15 @@ class MozartMCPGenerate:
     def run(self, prompt: str, instrumental: bool, run_number: int, lyrics: str = "", title: str = "",
             vocal_gender: str = "auto", prompt_strength: float = -1.0, lyrics_strength: float = -1.0,
             creative_variation: float = -1.0, dry_run: bool = True, max_wait_seconds: int = 600,
-            signed_in: bool | None = None):
+            signed_in: bool | None = None, model: str = "hans-2"):
         prompt, lyrics, title = _clean(prompt), _clean(lyrics), _clean(title)
         if not prompt:
             raise MCPError("Write a prompt.")
         if lyrics and instrumental:
             raise MCPError("Lyrics and instrumental can't be combined. Clear one of them.")
         args: dict[str, Any] = {"prompt": prompt[:10000]}
+        if model:
+            args["model"] = model
         if instrumental:
             args["instrumental"] = True
         if lyrics:
@@ -363,7 +373,7 @@ class MozartMCPGenerate:
             if "tool" in p:
                 args = {"tool": "create_song", **({"arguments": sent} if "arguments" in p else {})}
             elif "operation" in p:
-                args = {"operation": "create_song"}
+                args = {"operation": "songs.create", **({"model": sent["model"]} if "model" in p and "model" in sent else {})}
             res = c.call_tool("estimate_cost", args)
         price = price_of(res)
         balance = None

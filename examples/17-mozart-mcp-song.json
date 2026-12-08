@@ -201,6 +201,15 @@
           "name": "signed_in",
           "type": "BOOLEAN",
           "link": 1
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
         }
       ],
       "outputs": [
@@ -253,7 +262,8 @@
         -1.0,
         0.3,
         true,
-        600
+        600,
+        "hans-2"
       ]
     },
     {
