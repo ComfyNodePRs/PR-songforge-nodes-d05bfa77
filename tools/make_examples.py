@@ -223,7 +223,7 @@ def mozart_upload():
     mid = w.node("MozartMidi", (440, 520), {"dry_run": True}, (340, 240))
     w.link(upm, "source_id", mid, "song_id")
     w.link(key, "has_key", mid, "has_key")
-    w.dump(ROOT / "examples" / "10-mozart-upload-cover-midi.json")
+    w.dump(ROOT / "examples" / "15-mozart-upload-cover-midi.json")
 
 
 def mozart_loop():
@@ -237,7 +237,7 @@ def mozart_loop():
     b = w.node("MozartLoadAudio", (460, 280), {"song": 2, "format": "wav"}, (340, 220))
     w.link(loop, "song_ids", a, "song_id")
     w.link(loop, "song_ids", b, "song_id")
-    w.dump(ROOT / "examples" / "11-mozart-instrument-loop.json")
+    w.dump(ROOT / "examples" / "16-mozart-instrument-loop.json")
 
 
 if __name__ == "__main__":
