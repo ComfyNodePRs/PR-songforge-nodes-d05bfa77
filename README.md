@@ -11,14 +11,34 @@ ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.
 | **Suno Sign In** | `sign in` opens Suno's approval page in your browser, only when no working token is saved. `sign in again` forces a new login. `status` shows the connection. `sign out` removes the saved tokens. | No |
 | **Suno Account** | Shows your account, credits, plan and available models. | No |
 | **Suno List MCP Tools** | Exports every tool your account can see, with full input schemas, to `output/suno/Suno-MCP-Live-Tools.md`. | No |
-| **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). `run_number` goes up after each run; set it to `fixed` to replay the same songs without a new charge. | **Yes**, 2 songs per run |
+| **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). Change `run_number` for new songs; the same number replays the songs you already paid for. | **Yes**, 2 songs per run |
 | **Suno Generate (Custom)** | Your own lyrics, style, title and exclude. Optional vocal gender, weirdness, style influence and variety (these need Suno's advanced controls on your plan). | **Yes**, 2 songs per run |
 | **Suno Wait** | Waits until the songs are playable or complete, and shows their status and links. | No |
 | **Suno Load Audio** | Waits for a song, loads it as ComfyUI `AUDIO`, saves it to `output/suno/<title>_<run>-<song>` and shows a player. `song` picks song 1 or 2 of a run. Uses the free stream file when Suno offers one. | No (asks before using a download credit) |
 
+### Credit safety
+
+- **`run_number` is fixed on every paid node.** Queueing the same workflow again, also after a failed or interrupted run, replays the first result for free (Suno keeps it for 24 hours). To make something new, change `run_number` by hand, or set its control to `increment`.
+- **Network errors are retried with the same idempotency key.** A timeout, a lost connection, a Suno server error (5xx) or a rate limit (429) is retried up to 3 times, and Suno returns the first result instead of charging again. If it still fails, the node says so: queue again with the same `run_number`.
+- **`dry_run`** on Generate, Extend, Cover and Stems checks the inputs and shows the estimated price and your credits, without creating anything. The nodes after it are skipped.
+- **Plain error messages** for Suno's refusals: not enough credits, a feature not on your plan, the daily limit, a song Suno can't find.
+- **`duration_strict` and `duration_guidance`** (Generate, only with `duration_seconds`): with `auto` or `on`, Suno cuts the song at that length, so short test songs can end abruptly. Set `duration_strict` to `off` to let the song end naturally.
+
+Suno's MCP tools don't quote prices in advance, so the dry run uses suno.com's usual prices:
+
+| Action | Credits (about) |
+| --- | --- |
+| Generate, Extend or Cover (2 songs per run) | 10 |
+| Stems `two` (2 takes) | 10 |
+| Stems `twelve` (2 takes) | 50 |
+| Full Song (join), Wait, Load Audio | 0 |
+| Load Audio as `wav`, or mp3 without a free link | may use 1 download credit; asks first |
+
+Max Mode, when it arrives, costs a multiple of the song price.
+
 ### Edit nodes
 
-These nodes take the `clip_ids` from a Generate node, with `song` picking which one. Their `run_number` is **fixed** by default, so running the workflow again replays the result instead of paying twice.
+These nodes take the `clip_ids` from a Generate node, with `song` picking which one. Like the Generate nodes, their `run_number` is **fixed** by default, so running the workflow again replays the result instead of paying twice.
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
@@ -66,7 +86,7 @@ The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https:
 | **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
 | **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. | **Yes**, 16 per run |
 
-The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
+Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes. Mastering (725 credits) is not wrapped as a node on purpose.
 
 Example workflows:
 
@@ -114,7 +134,7 @@ See [PUBLISHING.md](PUBLISHING.md) for the Comfy Registry and ComfyUI Manager.
 ## Development
 
 ```bash
-python -m pip install -r requirements.txt pytest
+python -m pip install -r requirements.txt pytest av numpy
 python -m pytest -q
 ```
 

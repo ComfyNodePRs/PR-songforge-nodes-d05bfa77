@@ -78,3 +78,11 @@ def test_stems_poll_and_pick(patch):
 def test_pick_stem_vocals_not_backing():
     grp = json.dumps({"stems": [{"name": "Backing Vocals", "audio_id": "b"}, {"name": "Vocals", "audio_id": "v"}]})
     assert r.SunoPickStem().run(grp, "vocals", 1) == ("v",)
+
+
+def test_stems_dry_run_shows_price_and_spends_nothing(patch):
+    fc = patch({"audio-wait": lambda a: {"id": "s1", "status": "complete"},
+                "account-usage": lambda a: {"credits_left": 500}})
+    out = r.SunoStems().run("s1", 1, "twelve", 1, 600, dry_run=True)
+    assert "about 50 credits" in out["ui"]["text"][0]
+    assert "audio-stems-create" not in [c[0] for c in fc.calls]

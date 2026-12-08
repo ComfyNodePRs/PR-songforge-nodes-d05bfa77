@@ -146,3 +146,36 @@ def test_load_audio_mp3_asks_retrieve_before_paid_download(monkeypatch):
     g.SunoLoadAudio().run("a", "mp3", False, save_file=False)
     assert seen == ["https://cdn1.suno.ai/a.mp3"]
     assert all(name != "audio-download" for name, _ in fc.calls)
+
+
+def test_paid_nodes_default_to_fixed_run_number():
+    from suno_ext import custom, remix
+    for node in (g.SunoGenerateSimple, custom.SunoGenerateCustom, remix.SunoExtend, remix.SunoCover,
+                 remix.SunoStems):
+        spec = node.INPUT_TYPES()["required"]["run_number"]
+        assert spec[1]["control_after_generate"] == "fixed", node.__name__
+
+
+def test_duration_options_only_with_duration(monkeypatch):
+    fc = FakeClient({"audio-create": lambda a: {"clip_ids": ["c1", "c2"]}})
+    monkeypatch.setattr(g, "shared_client", lambda: fc)
+    g.SunoGenerateSimple().run("x", False, 1, duration_seconds=20, duration_strict="off")
+    args = fc.calls[-1][1]
+    assert args["duration_strict"] is False and "duration_guidance" not in args
+    g.SunoGenerateSimple().run("x", False, 1, duration_strict="off", duration_guidance="on")
+    assert "duration_strict" not in fc.calls[-1][1] and "duration_guidance" not in fc.calls[-1][1]
+    # 'auto' sends nothing, so keys of earlier runs stay the same
+    g.SunoGenerateSimple().run("x", False, 1, duration_seconds=20)
+    assert fc.calls[-1][1]["idempotency_key"] == g.idempotency_key({"instrumental": False, "description": "x",
+                                                                      "duration": 20}, 1)
+
+
+def test_dry_run_creates_nothing(monkeypatch):
+    fc = FakeClient({"account-usage": lambda a: {"credits_left": 7}})
+    monkeypatch.setattr(g, "shared_client", lambda: fc)
+    out = g.SunoGenerateSimple().run("lofi rain", False, 1, dry_run=True)
+    assert [c[0] for c in fc.calls] == ["account-usage"]
+    assert "about 10 credits" in out["ui"]["text"][0] and "not enough" in out["ui"]["text"][0]
+    assert out["result"][:3] == ("", "", "")
+    with pytest.raises(g.SunoError):  # inputs are still checked
+        g.SunoGenerateSimple().run("", False, 1, dry_run=True)

@@ -18,7 +18,7 @@ import requests
 from . import oauth
 
 PROTOCOL_VERSION = "2025-11-25"
-CLIENT_INFO = {"name": "comfyui-suno-extension", "version": "0.1.0"}
+CLIENT_INFO = {"name": "comfyui-suno-extension", "version": "0.4.0"}
 DEFAULT_TIMEOUT = (10, 120)
 
 
@@ -29,17 +29,60 @@ class MCPError(RuntimeError):
 class ToolError(MCPError):
     """The tool ran but reported isError=true."""
 
+    def __init__(self, message: str, reason: str | None = None):
+        super().__init__(message)
+        self.reason = reason
+
 
 class RateLimited(ToolError):
     """Suno asked us to slow down; retry_after is in seconds."""
 
     def __init__(self, message: str, retry_after: float):
-        super().__init__(message)
+        super().__init__(message, reason="rate_limited")
         self.retry_after = retry_after
 
 
 class NotReady(RateLimited):
     """A source song is still finishing on suno.com; the same call works a moment later."""
+
+
+class Transient(MCPError):
+    """Timeout, lost connection, HTTP 5xx or a garbled reply: Suno may or may not have run the call."""
+
+
+# Tools that only read, so repeating them is always safe. Tools that spend credits are
+# repeated only when their arguments carry an idempotency_key (Suno then replays the first result).
+READ_ONLY_TOOLS = {
+    "account-me", "account-usage", "audio-retrieve", "audio-wait", "audio-stems-retrieve",
+    "audio-analysis", "audio-lyrics-alignment", "audio-listen-wait", "library-list", "library-search",
+    "library-liked", "voices-list", "custom-models-list", "workspaces-list", "playlists-list",
+    "playlists-list-clips", "albums-list", "albums-list-clips", "characters-list", "visuals-library",
+    "visuals-models", "visuals-wait", "sequence-get", "sequence-list",
+}
+
+# Suno's refusal reasons (from the tools' descriptions), in words a user can act on.
+REFUSALS = {
+    "quota_exhausted": "Not enough Suno credits for this. Check Suno Account, or get more on suno.com.",
+    "insufficient_credits": "Not enough Suno credits for this. Check Suno Account, or get more on suno.com.",
+    "plan_required": "Your Suno plan doesn't include this. It needs a higher plan on suno.com.",
+    "feature_not_on_plan": "Your Suno plan doesn't include this feature.",
+    "no_permission": "Suno doesn't allow this for your account or for this song.",
+    "forbidden": "Suno doesn't allow this for your account or for this song.",
+    "daily_limit_exceeded": "Suno's daily limit for this is used up. It resets at midnight UTC.",
+    "quota_exceeded": "Suno's daily limit for this is used up. It resets at midnight UTC.",
+    "user_principal_required": "This needs a suno.com sign-in (Suno Sign In node).",
+    "invalid_asset": "Suno can't find that song, or it failed to generate.",
+    "not_found": "Suno can't find that song, or it failed to generate.",
+}
+RATE_REASONS = ("rate_limited", "concurrency_limit_exceeded")
+TRANSIENT_WAITS = (2.0, 5.0, 10.0)
+
+
+def _retry_after_header(res: Any) -> float:
+    try:
+        return max(1.0, float((res.headers or {}).get("Retry-After")))
+    except (TypeError, ValueError):
+        return 2.0
 
 
 def _parse_sse(text: str, want_id: int) -> dict[str, Any] | None:
@@ -113,7 +156,7 @@ class MCPClient:
         try:
             return self.http.post(self.url, json=payload, headers=self._headers(token), timeout=self.timeout)
         except requests.RequestException as exc:
-            raise MCPError(f"Could not reach Suno ({type(exc).__name__}).") from None
+            raise Transient(f"Could not reach Suno ({type(exc).__name__}).") from None
 
     def _send(self, method: str, params: dict[str, Any] | None = None, *, notify: bool = False,
               _retry: bool = True) -> dict[str, Any] | None:
@@ -138,6 +181,10 @@ class MCPClient:
             raise oauth.AuthError("Suno rejected the sign-in. Run the 'Suno Sign In' node again.")
         if res.status_code == 403:
             raise MCPError("Suno refused this action (HTTP 403). Your plan or sign-in may lack the needed permission.")
+        if res.status_code == 429:
+            raise RateLimited(f"Suno is rate limiting {method} (HTTP 429).", _retry_after_header(res))
+        if res.status_code >= 500:
+            raise Transient(f"Suno returned HTTP {res.status_code} for {method}.")
         if notify:
             if res.status_code not in (200, 202, 204):
                 raise MCPError(f"Suno returned HTTP {res.status_code} for {method}.")
@@ -160,7 +207,7 @@ class MCPClient:
             if isinstance(msg, list):
                 msg = next((m for m in msg if isinstance(m, dict) and m.get("id") == msg_id), None)
         if not isinstance(msg, dict):
-            raise MCPError(f"Suno sent an unreadable reply to {method}.")
+            raise Transient(f"Suno sent an unreadable reply to {method}.")
         if "error" in msg:
             err = msg["error"] or {}
             raise MCPError(f"Suno error {err.get('code', '')}: {err.get('message', 'unknown error')}".strip())
@@ -199,10 +246,12 @@ class MCPClient:
 
     def call_tool(self, name: str, arguments: dict[str, Any] | None = None,
                   max_rate_retries: int = 5, max_not_ready_wait: float = 60.0) -> dict[str, Any]:
-        """Call a tool, waiting and retrying when Suno says it is rate limited, or that a
-        source song is still finishing (`not_ready`). Retries send the same arguments,
-        idempotency key included, so they can't be charged twice."""
-        attempt, waited = 0, 0.0
+        """Call a tool, waiting and retrying when Suno says it is rate limited, that a
+        source song is still finishing (`not_ready`), or when the call failed on the way
+        (timeout, 5xx). Retries send the same arguments, idempotency key included, so they
+        can't be charged twice; a paid tool without a key is never repeated after a timeout."""
+        attempt, waited, transient = 0, 0.0, 0
+        safe = name in READ_ONLY_TOOLS or bool((arguments or {}).get("idempotency_key"))
         while True:
             try:
                 return self._call_tool_once(name, arguments)
@@ -217,7 +266,21 @@ class MCPClient:
                 if attempt >= max_rate_retries:
                     raise
                 attempt += 1
-                self._sleep(min(max(exc.retry_after, 1.0), 30.0))
+                pause = min(max(exc.retry_after, 1.0), 30.0)
+                print(f"[Suno] {name}: rate limited, retrying in {pause:g} s")
+                self._sleep(pause)
+            except Transient as exc:
+                if not safe or transient >= len(TRANSIENT_WAITS):
+                    if (arguments or {}).get("idempotency_key") and name not in READ_ONLY_TOOLS:
+                        raise Transient(
+                            f"{exc} Suno may already have started this. Queue it again with the same "
+                            "inputs and run_number: Suno then returns the first result without a new "
+                            "charge (for 24 hours).") from None
+                    raise
+                pause = TRANSIENT_WAITS[transient]
+                transient += 1
+                print(f"[Suno] {name}: {exc} Retrying in {pause:g} s with the same arguments")
+                self._sleep(pause)
 
     def _call_tool_once(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         """Call a tool and return its result payload.
@@ -231,12 +294,19 @@ class MCPClient:
         texts = [c.get("text", "") for c in result.get("content") or [] if c.get("type") == "text"]
         if result.get("isError"):
             err = parse_leading_json("\n".join(texts))
-            if isinstance(err, dict) and "not_ready" in (err.get("code"), err.get("reason")):
-                raise NotReady(f"Suno tool '{name}' is not ready: {err.get('error', '')}",
-                               float(err.get("retry_after_seconds") or 2))
-            if isinstance(err, dict) and "rate_limited" in (err.get("code"), err.get("reason")):
-                raise RateLimited(f"Suno tool '{name}' is rate limited: {err.get('error', '')}",
-                                  float(err.get("retry_after_seconds") or 2))
+            if isinstance(err, dict):
+                reasons = (err.get("reason"), err.get("code"))
+                if "not_ready" in reasons:
+                    raise NotReady(f"Suno tool '{name}' is not ready: {err.get('error', '')}",
+                                   float(err.get("retry_after_seconds") or 2))
+                if any(r in RATE_REASONS for r in reasons):
+                    raise RateLimited(f"Suno tool '{name}' is rate limited: {err.get('error', '')}",
+                                      float(err.get("retry_after_seconds") or 2))
+                friendly = next((REFUSALS[r] for r in reasons if r in REFUSALS), None)
+                if friendly:
+                    detail = str(err.get("error") or err.get("message") or "").strip()
+                    raise ToolError(f"Suno {name}: {friendly}" + (f" (Suno says: {detail[:200]})" if detail else ""),
+                                    reason=next(r for r in reasons if r in REFUSALS))
             raise ToolError(f"Suno tool '{name}' failed: {' '.join(texts)[:500] or 'no details'}")
         structured = result.get("structuredContent")
         if isinstance(structured, dict):

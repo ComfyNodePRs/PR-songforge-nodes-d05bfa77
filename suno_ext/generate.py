@@ -6,6 +6,10 @@ Credit safety:
   same inputs (even after a ComfyUI restart, within Suno's 24 h window) returns the
   first result instead of charging again. Change `run_number` to make a new song.
 * Suno Load Audio never spends download credits unless `allow_download_credit` is on.
+* `run_number` is fixed by default on every paid node, so queueing a workflow again
+  (also after a failed run) replays instead of paying again.
+* `dry_run` checks the inputs and shows an estimated price and your balance, without
+  calling the paid tool; nodes after it are skipped.
 """
 
 from __future__ import annotations
@@ -161,10 +165,59 @@ def fetch_bytes(url: str, http=None) -> bytes:
         raise SunoError(f"Audio download failed ({type(exc).__name__}).") from None
 
 
+# Suno's MCP tools don't quote prices, so these are suno.com's usual prices (credits).
+# Max Mode costs a multiple; MIDI is free for Get Stems stems and repeats.
+PRICE_ESTIMATES = {
+    "audio-create": 10,             # one run = 2 songs
+    "audio-extensions-create": 10,  # 2 extensions
+    "audio-covers-create": 10,      # 2 covers
+    "audio-stems-create:two": 10,   # 5 per take, 2 takes
+    "audio-stems-create:twelve": 50,  # 25 per take, 2 takes
+}
+
+
+def skip_output():
+    """Output for a dry run: ComfyUI's ExecutionBlocker(None) quietly skips every node fed by it.
+    Outside ComfyUI (tests) it is an empty string."""
+    try:
+        from comfy_execution.graph import ExecutionBlocker  # type: ignore
+        return ExecutionBlocker(None)
+    except Exception:
+        return ""
+
+
+def credit_balance(client=None) -> Any:
+    """Credits left from account-usage, or None when it can't be read."""
+    from .nodes import _find  # late import: nodes imports this module
+    try:
+        usage = (client or shared_client()).call_tool("account-usage")
+    except MCPError:
+        return None
+    return _find(usage, "credits_left", "credits", "total_credits_left", "remaining_credits")
+
+
+def dry_run_text(price_key: str, label: str, client=None) -> str:
+    price = PRICE_ESTIMATES.get(price_key)
+    balance = credit_balance(client)
+    text = f"Dry run, nothing created or charged. {label} would cost about " \
+           + (f"{price} credits" if price else "an unknown number of credits") \
+           + " (suno.com's usual price; Suno doesn't quote it in advance)."
+    text += f" Credits left: {balance if balance is not None else 'unknown'}."
+    if isinstance(balance, (int, float)) and price and balance < price:
+        text += " That is not enough for this run."
+    text += " Nodes after this one are skipped."
+    print(f"[Suno] {text}")
+    return text
+
+
 def create_songs(args: dict[str, Any], run_number: int, label: str = "Generate",
-                 tool: str = "audio-create") -> dict[str, Any]:
+                 tool: str = "audio-create", dry_run: bool = False) -> dict[str, Any]:
     """Call a creation tool with a stable idempotency key; return ComfyUI's ui/result dict."""
     args = dict(args)
+    if dry_run:
+        text = dry_run_text(tool, label)
+        raw = json.dumps({"dry_run": True, "tool": tool, "arguments": args}, indent=2, ensure_ascii=False)
+        return {"ui": {"text": [text]}, "result": (skip_output(), skip_output(), skip_output(), raw)}
     args["idempotency_key"] = idempotency_key({"tool": tool, **args}, run_number) \
         if tool != "audio-create" else idempotency_key(args, run_number)
     print(f"[Suno] {label}: creating songs (run_number {run_number})")
@@ -194,14 +247,32 @@ def pick_id(clip_ids: str, song: int) -> str:
 
 RUN_NUMBER_FIXED = ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
                             "control_after_generate": "fixed",
-                            "tooltip": "Same inputs + same number = same result, no new charge. "
-                                       "Change it (or set the control to 'increment') for a new one."})
+                            "tooltip": "Same inputs + same number = same result, no new charge, also after "
+                                       "a failed run. Change it (or set the control to 'increment') for a new one."})
 
-RUN_NUMBER_INPUT = ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
-                            "control_after_generate": "increment",
-                            "tooltip": "Same inputs + same number = same songs, no new charge. "
-                                       "Goes up by 1 after each run (set the control to 'fixed' "
-                                       "to replay instead)."})
+DRY_RUN = ("BOOLEAN", {"default": False,
+                       "tooltip": "On = check the inputs and show the estimated price and your credits. "
+                                  "Nothing is created or charged, and the nodes after this one are skipped."})
+
+TRISTATE = (["auto", "on", "off"], {"default": "auto"})
+DURATION_STRICT = (TRISTATE[0], {"default": "auto",
+                   "tooltip": "Only with duration_seconds. auto/on = Suno cuts the song at that length, so it can "
+                              "end abruptly. off = the length is a soft target and the song can end naturally."})
+DURATION_GUIDANCE = (TRISTATE[0], {"default": "auto",
+                     "tooltip": "Only with duration_seconds. auto/on = AI-written lyrics are sized to the length. "
+                                "off = lyrics ignore the length."})
+
+
+def add_duration_options(args: dict[str, Any], duration_strict: str, duration_guidance: str) -> None:
+    """Send duration_strict / duration_guidance only when set and only with a duration
+    (Suno returns 400 otherwise). 'auto' sends nothing, so earlier runs keep their keys."""
+    if "duration" not in args:
+        return
+    for key, value in (("duration_strict", duration_strict), ("duration_guidance", duration_guidance)):
+        if value in ("on", "off"):
+            args[key] = value == "on"
+
+RUN_NUMBER_INPUT = RUN_NUMBER_FIXED  # kept for imports; every paid node now defaults to fixed
 
 
 # ------------------------------------------------------------------ nodes
@@ -215,11 +286,7 @@ class SunoGenerateSimple:
             "required": {
                 "description": ("STRING", {"multiline": True, "default": "An upbeat synthwave song about driving at night"}),
                 "instrumental": ("BOOLEAN", {"default": False}),
-                "run_number": ("INT", {"default": 1, "min": 1, "max": 2**31 - 1,
-                                       "control_after_generate": "increment",
-                                       "tooltip": "Same inputs + same number = same songs, no new charge. "
-                                                  "Goes up by 1 after each run (set the control to 'fixed' "
-                                                  "to replay instead)."}),
+                "run_number": RUN_NUMBER_FIXED,
             },
             "optional": {
                 "model": ("STRING", {"default": "", "tooltip": "Leave empty for your plan's default model."}),
@@ -227,6 +294,10 @@ class SunoGenerateSimple:
                                              "tooltip": "0 = let Suno choose. Otherwise 15-360."}),
                 "title": ("STRING", {"default": ""}),
                 "workspace_id": ("STRING", {"default": ""}),
+                # New inputs go last, so workflows saved before them still line up.
+                "duration_strict": DURATION_STRICT,
+                "duration_guidance": DURATION_GUIDANCE,
+                "dry_run": DRY_RUN,
             },
         }
 
@@ -235,11 +306,13 @@ class SunoGenerateSimple:
     FUNCTION = "run"
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
-    DESCRIPTION = ("Creates songs from a description (Suno Simple mode). Spends Suno credits: 2 songs per run. "
-                   "Re-running with identical inputs returns the same songs without a new charge.")
+    DESCRIPTION = ("Creates songs from a description (Suno Simple mode). Spends Suno credits: 2 songs per run "
+                   "(about 10 credits). Same inputs and run_number replay the same songs without a new charge; "
+                   "change run_number for new songs.")
 
     def run(self, description: str, instrumental: bool, run_number: int, model: str = "",
-            duration_seconds: int = 0, title: str = "", workspace_id: str = ""):
+            duration_seconds: int = 0, title: str = "", workspace_id: str = "",
+            duration_strict: str = "auto", duration_guidance: str = "auto", dry_run: bool = False):
         description = (description or "").strip()
         if not description and not instrumental:
             raise SunoError("Write a description (or turn on instrumental).")
@@ -256,7 +329,8 @@ class SunoGenerateSimple:
             args["title"] = title.strip()
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
-        return create_songs(args, run_number)
+        add_duration_options(args, duration_strict, duration_guidance)
+        return create_songs(args, run_number, dry_run=dry_run)
 
 
 class SunoWait:

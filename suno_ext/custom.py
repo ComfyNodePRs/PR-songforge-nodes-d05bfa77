@@ -11,7 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .generate import CATEGORY, RUN_NUMBER_INPUT, SunoError, create_songs
+from .generate import (CATEGORY, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, RUN_NUMBER_FIXED, SunoError,
+                       add_duration_options, create_songs)
 
 HELPER_CATEGORY = f"{CATEGORY}/prompt helpers"
 
@@ -149,7 +150,7 @@ class SunoGenerateCustom:
                                      "tooltip": "Genre, tempo, groove, sounds, vocal character, arrangement, mix."}),
                 "title": ("STRING", {"default": ""}),
                 "instrumental": ("BOOLEAN", {"default": False}),
-                "run_number": RUN_NUMBER_INPUT,
+                "run_number": RUN_NUMBER_FIXED,
             },
             "optional": {
                 "exclude": ("STRING", {"multiline": True, "default": "",
@@ -169,6 +170,10 @@ class SunoGenerateCustom:
                 "variety": ("INT", {"default": -1, "min": -1, "max": 4,
                                     "tooltip": "-1 = default. 0 Off, 1 Normal, 2 High, 3 Extra, 4 Max."}),
                 "workspace_id": ("STRING", {"default": ""}),
+                # New inputs go last, so workflows saved before them still line up.
+                "duration_strict": DURATION_STRICT,
+                "duration_guidance": DURATION_GUIDANCE,
+                "dry_run": DRY_RUN,
             },
         }
 
@@ -178,12 +183,14 @@ class SunoGenerateCustom:
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
     DESCRIPTION = ("Creates songs from your own lyrics and style (Suno Custom mode). Spends Suno credits: "
-                   "2 songs per run. Identical inputs and run_number replay the same songs for free.")
+                   "2 songs per run (about 10 credits). Identical inputs and run_number replay the same songs for free; "
+                   "change run_number for new songs.")
 
     def run(self, lyrics: str, style: str, title: str, instrumental: bool, run_number: int,
             exclude: str = "", model: str = "", duration_seconds: int = 0, vocal_gender: str = "auto",
             weirdness: float = -1.0, style_influence: float = -1.0, variety: int = -1,
-            workspace_id: str = ""):
+            workspace_id: str = "", duration_strict: str = "auto", duration_guidance: str = "auto",
+            dry_run: bool = False):
         lyrics = (lyrics or "").strip()
         style = (style or "").strip()
         exclude = (exclude or "").strip()
@@ -225,7 +232,8 @@ class SunoGenerateCustom:
             args["controls"] = controls
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
-        return create_songs(args, run_number, label="Generate Custom")
+        add_duration_options(args, duration_strict, duration_guidance)
+        return create_songs(args, run_number, label="Generate Custom", dry_run=dry_run)
 
 
 class SunoGenreRecipe:
