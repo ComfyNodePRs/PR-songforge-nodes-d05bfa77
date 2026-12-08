@@ -74,6 +74,11 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Stems** | Splits a song: `twoStem` (vocals, instrumental, backing vocals) or `fourStem` (up to nine instruments). Waits for the result. | **Yes**, about 23 per minute of song |
 | **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
 | **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. Has `dry_run`. | **Yes**, 16 per run |
+| **Mozart Lyrics** | Writes lyrics and a title from a short prompt (optional language). Connect them to Mozart Generate. Same prompt + same `run_number` gives the same lyrics back. | No (500 a day) |
+| **Mozart Song Info** | A song's title, lyrics, prompt, length and Mozart link. | No |
+| **Mozart Library** | Lists your songs, newest first (filter: made here, by MCP, or any), and outputs the one you pick. Load, cover, split or edit an old song without generating again. | No |
+| **Mozart Cover Art** | Makes new cover art for a song (replaces its cover) or loads the current one, as an `IMAGE`. | No (300 a day) |
+| **Mozart Limits** | Your daily and per-minute limits, what you've used and when they reset. | No |
 
 The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
 
@@ -81,6 +86,8 @@ Example workflows:
 
 - `06-mozart-song.json`: API Key and Account, then Generate and Load Audio for both songs.
 - `07-mozart-stems.json`: Generate, Stems (twoStem), then Load Stem for the vocals and the instrumental.
+- `08-mozart-lyrics-to-song.json`: Lyrics writes the words and title, Generate sings them, then Load Audio and the song's cover art.
+- `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
 
 If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
 
