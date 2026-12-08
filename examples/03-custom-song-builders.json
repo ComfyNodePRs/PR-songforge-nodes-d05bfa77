@@ -430,6 +430,96 @@
           "widget": {
             "name": "mix"
           }
+        },
+        {
+          "localized_name": "genre_preset",
+          "name": "genre_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "genre_preset"
+          }
+        },
+        {
+          "localized_name": "mood_preset",
+          "name": "mood_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "mood_preset"
+          }
+        },
+        {
+          "localized_name": "meter_preset",
+          "name": "meter_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "meter_preset"
+          }
+        },
+        {
+          "localized_name": "groove_preset",
+          "name": "groove_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "groove_preset"
+          }
+        },
+        {
+          "localized_name": "bass_preset",
+          "name": "bass_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "bass_preset"
+          }
+        },
+        {
+          "localized_name": "lead_preset",
+          "name": "lead_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "lead_preset"
+          }
+        },
+        {
+          "localized_name": "vocals_preset",
+          "name": "vocals_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "vocals_preset"
+          }
+        },
+        {
+          "localized_name": "arrangement_preset",
+          "name": "arrangement_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "arrangement_preset"
+          }
+        },
+        {
+          "localized_name": "mix_preset",
+          "name": "mix_preset",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "mix_preset"
+          }
+        },
+        {
+          "localized_name": "language",
+          "name": "language",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "language"
+          }
         }
       ],
       "outputs": [
@@ -457,7 +547,17 @@
         "two-note filtered stab",
         "short dry spoken line",
         "drum-led DJ intro and outro, stripped break before the kick returns",
-        ""
+        "",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)",
+        "(none)"
       ]
     },
     {

@@ -2,13 +2,13 @@
 
 ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
 
-> Status: **step 4 of 4**, apart from the Ace Data Cloud backend (postponed). Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover and stems.
+> Status: not published yet. Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover, stems, mashup, remix, sounds, speech, MIDI, uploads, your library, voices and custom models, and free analysis. The Ace Data Cloud backend is postponed; image and video tools are not wrapped yet.
 
 ## Nodes
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
-| **Suno Sign In** | `sign in` opens Suno's approval page in your browser, only when no working token is saved. `sign in again` forces a new login. `status` shows the connection. `sign out` removes the saved tokens. | No |
+| **Suno Sign In** | `sign in` opens Suno's approval page in your browser, only when no working token is saved. `sign in again` forces a new login. `status` shows the connection. `sign out` removes the saved tokens. Faster: **Extensions → Suno → Suno: Sign in** in the menu signs in without holding the queue. | No |
 | **Suno Account** | Shows your account, credits, plan and available models. | No |
 | **Suno List MCP Tools** | Exports every tool your account can see, with full input schemas, to `output/suno/Suno-MCP-Live-Tools.md`. | No |
 | **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). Change `run_number` for new songs; the same number replays the songs you already paid for. | **Yes**, 2 songs per run |
@@ -92,7 +92,8 @@ Work with songs you already have instead of paying for new ones.
 | --- | --- |
 | **Suno Genre Recipe** | 19 ready recipes (techno, trance, rave, pop, folk, metalcore and more): lyrics, style, exclude and title. |
 | **Suno Lyrics Section** | Adds one section: a `[cue]` with an optional qualifier, an optional delivery cue such as `[Spoken Word]`, and the words. Chain several to build a song. |
-| **Suno Style Builder** | Writes the Style field in the guide's order: genre, tempo/key/meter, mood, groove, bass, lead, vocals, arrangement, mix. |
+| **Suno Style Builder** | Writes the Style field in the guide's order: genre, tempo/key/meter, mood, groove, bass, lead, vocals, arrangement, mix. Each field also has a `_preset` dropdown with the guide's phrases, and `language` adds the guide's language and diction phrase (Danish, English, Korean and more). |
+| **Suno Exclude Helper** | Pick a problem you hear (the track turns into trap, the lead is too theatrical, the song ends abruptly...) and get the guide's Exclude terms, the sounds to keep in Style, and a tip. Chain it onto your own Exclude and Style. |
 | **Suno Prompt Check** | Flags common problems before you spend credits: long cues that may get sung, words in parentheses, too many exclude terms, style/exclude conflicts and length limits. |
 
 Example workflows, in `examples/`. Sign in first.
@@ -151,7 +152,7 @@ If your install isn't the portable build, use whichever Python runs ComfyUI. The
 
 ## First run
 
-1. Add **Suno Sign In**, set `action` to `sign in`, and queue the prompt.
+1. Choose **Extensions → Suno → Suno: Sign in** in ComfyUI's menu. (Or add the **Suno Sign In** node, set `action` to `sign in`, and queue it; the node holds the queue until you approve.)
 2. Your browser opens Suno's approval page. The link is also printed in the ComfyUI console. Approve it, and the tab shows "Suno is connected to ComfyUI".
 3. Add **Suno Account** and queue it to confirm your credits are shown.
 4. Optionally, run **Suno List MCP Tools** to save the exact tool schemas for your account.
@@ -170,6 +171,35 @@ Tokens are stored in `ComfyUI/user/suno/credentials.json`. Treat that file like 
 
 ComfyUI must run on the same computer as the browser you sign in with, because the callback goes to `localhost`.
 
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| "Port 8765 is busy" at sign-in | Set the `SUNO_OAUTH_PORT` environment variable to a free port and restart ComfyUI. |
+| The browser ends on a `localhost` page that doesn't load | ComfyUI and the browser must be on the same computer. Otherwise copy that address into Suno Sign In's `pasted_callback_url` and run it with `finish with pasted URL`. |
+| New code doesn't seem to load after "Restart" | ComfyUI's restart doesn't always restart Python. Close ComfyUI fully and start it again; the startup time in `user/comfyui.log` shows when it really restarted. |
+| "This download costs one Suno download credit" | The free mp3 link wasn't there yet, or you asked for `wav`. Turn on `allow_download_credit` to approve one download credit. |
+| "Your Suno plan doesn't include this" | The feature (Max Mode, MIDI, Sounds, custom models, uploads, advanced controls) needs a higher suno.com plan. |
+| "Model ... isn't on your plan" | Leave `model` empty, or pick one of the labels listed. Run Suno Account to refresh the list. |
+| A paid node failed with a network error | Queue it again without changing anything. The same inputs and `run_number` replay the first result for free. |
+| A short song stops abruptly | With `duration_seconds` set, Suno cuts the song at that length. Set `duration_strict` to `off`. |
+| Running one node runs only that node | The run button on a node (or Run with a node selected) runs just that node. Queue the whole workflow instead. |
+
+## Privacy
+
+The extension talks only to Suno (`api.suno.com`, Suno's sign-in server and the storage links Suno hands out) and, for Mozart nodes, to `api.mozartai.com`. Nothing goes to the extension's authors.
+
+It keeps these files in `ComfyUI/user/suno/` (or `SUNO_EXT_CONFIG_DIR`):
+
+| File | What's in it |
+| --- | --- |
+| `credentials.json` | Your Suno sign-in tokens and the app registration. Treat it like a password. On Windows it is protected only by your user folder's permissions. |
+| `account.json` | The model labels your plan allows. |
+| `uploads.json` | A fingerprint of each file you uploaded, with its Suno song id, so the same file isn't uploaded twice. |
+| `mozart.json` | Your Mozart API key, if you saved one. |
+
+To remove everything, run Suno Sign In with `sign out`, use Mozart API Key's `remove saved key`, and delete the folder.
+
 ## Publishing
 
 See [PUBLISHING.md](PUBLISHING.md) for the Comfy Registry and ComfyUI Manager.
@@ -187,4 +217,6 @@ python -m pytest -q
 2. Simple-mode generation, wait/retrieve, and load audio into ComfyUI `AUDIO`.
 3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide.
 4. Extend, cover and stems nodes, and Comfy Registry publishing. The Ace Data Cloud backend option comes later.
-5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI. *(this release)*
+5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI.
+6. Credit safety, uploads and your library, free analysis, sounds, speech, mashup, remix, MIDI, voices and custom models, guide helpers. *(this release)*
+7. Later: images and music video (Suno Visuals and Sequences), workspaces and playlists, Ace Data Cloud backend, publishing to the Comfy Registry.

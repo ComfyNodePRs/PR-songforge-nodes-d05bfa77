@@ -35,6 +35,13 @@ class SunoError(RuntimeError):
     pass
 
 
+def log(text: str) -> None:
+    """print() that can't fail on a Windows console that lacks a character (e.g. a Korean title)."""
+    import sys
+    enc = getattr(sys.stdout, "encoding", None) or "utf-8"
+    print(text.encode(enc, "replace").decode(enc, "replace"))
+
+
 # ----------------------------------------------------------------- helpers
 
 def idempotency_key(payload: dict[str, Any], run_number: int) -> str:
@@ -449,9 +456,16 @@ class SunoWait:
                 "result": (",".join(ids), summary, json.dumps(clips, indent=2, ensure_ascii=False))}
 
 
+_WIN_RESERVED = {"CON", "PRN", "AUX", "NUL", *(f"COM{i}" for i in range(1, 10)), *(f"LPT{i}" for i in range(1, 10))}
+
+
 def _safe_name(text: str) -> str:
-    name = re.sub(r"[^A-Za-z0-9 _.-]+", "", text or "").strip().replace(" ", "_")
-    return name[:60] or "suno"
+    """A file name that works on Windows: keeps letters of any language (Æblegrød), drops
+    characters Windows forbids, and avoids reserved names such as CON."""
+    name = re.sub(r'[<>:"/\\|?*\x00-\x1f]+', "", text or "")
+    name = re.sub(r"[^\w .()-]+", "", name).strip().strip(".").replace(" ", "_")
+    name = name[:60].rstrip("._") or "suno"
+    return f"_{name}" if name.upper() in _WIN_RESERVED else name
 
 
 def _free_url_from_retrieve(cid: str, client, tries: int = 3, sleep=time.sleep) -> str | None:
@@ -483,7 +497,7 @@ def save_to_output(data: bytes, title: str, clip_id: str, ext: str, song: int = 
     folder.mkdir(parents=True, exist_ok=True)
     filename = f"{_safe_name(title)}_{clip_id[:8]}-{song}.{ext}"
     (folder / filename).write_bytes(data)
-    print(f"[{subfolder.capitalize()}] Load Audio: saved {folder / filename}")
+    log(f"[{subfolder.capitalize()}] Load Audio: saved {folder / filename}")
     return {"filename": filename, "subfolder": subfolder, "type": "output"}
 
 
@@ -519,6 +533,8 @@ class SunoLoadAudio:
         ids = split_ids(clip_id)
         if not ids:
             raise SunoError("No clip id given.")
+        if song > len(ids):
+            print(f"[Suno] Load Audio: song {song} asked for, but only {len(ids)} id(s) came in; loading song {len(ids)}")
         song = min(max(song, 1), len(ids))
         cid = ids[song - 1]
         print(f"[Suno] Load Audio: fetching {cid} as {format}")

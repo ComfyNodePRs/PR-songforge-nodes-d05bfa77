@@ -80,3 +80,22 @@ def test_prompt_check():
     assert "may get sung" in text and "parentheses" in text and "own line" in text
     assert "5 terms" in text and "both in Style and in Exclude" in text
     assert c.check_prompt("[Verse]\nla", "dream pop", "trap hats") == []
+
+
+def test_style_builder_presets_and_language():
+    from suno_ext import custom as c
+    fields = {k: "" for k in ("genre", "key", "meter", "mood", "groove", "bass", "lead", "vocals",
+                              "arrangement", "mix")}
+    out = c.SunoStyleBuilder().run(bpm=138, **{**fields, "genre": "acid techno"},
+                                   groove_preset="four-on-the-floor kick", language="Danish")
+    style = out["result"][0]
+    assert style.startswith("Acid techno at 138 BPM.")
+    assert "Four-on-the-floor kick." in style and "Modern Danish lyrics, clear Danish diction." in style
+
+
+def test_exclude_helper():
+    from suno_ext import custom as c
+    ex, style, tip = c.SunoExcludeHelper().run("The track turns into trap", "polka", "Warehouse techno at 142 BPM.")["result"]
+    assert ex == "polka, trap snare patterns, triplet hi-hat rolls"
+    assert style == "Warehouse techno at 142 BPM. Straight four-on-the-floor, offbeat open hat."
+    assert c.SunoExcludeHelper().run("A cue gets sung")["result"][2].startswith("Simplify")
