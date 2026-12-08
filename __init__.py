@@ -1,4 +1,4 @@
-"""ComfyUI Suno Extension: Suno music generation through Suno's official MCP server."""
+"""SongForge (ComfyUI Suno Extension): AI music nodes for ComfyUI, with Suno (official MCP server) and MozartAI backends."""
 
 from .suno_ext.nodes import NODE_CLASS_MAPPINGS, NODE_DISPLAY_NAME_MAPPINGS
 from .suno_ext.routes import register as _register_routes

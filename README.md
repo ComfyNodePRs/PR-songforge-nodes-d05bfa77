@@ -1,6 +1,6 @@
-# ComfyUI Suno Extension
+# SongForge (ComfyUI Suno Extension)
 
-ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
+SongForge is a ComfyUI node pack for AI music, listed on the Comfy Registry as `songforge-nodes`. It has Suno and MozartAI nodes. The Suno nodes connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
 
 > Status: not published yet. Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover, stems, mashup, remix, sounds, speech, MIDI, uploads, your library, voices and custom models, and free analysis. The Ace Data Cloud backend is postponed; image and video tools are not wrapped yet.
 

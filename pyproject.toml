@@ -1,8 +1,8 @@
 [project]
 # Registry rule: the name must not contain "ComfyUI", and it can never be changed after the first publish.
-name = "suno-mcp-extension"
+name = "songforge-nodes"
 version = "0.4.0"
-description = "ComfyUI nodes for Suno music generation through Suno's official MCP server (OAuth sign-in with your own Suno account), plus a MozartAI backend (Hans 2 REST API)."
+description = "SongForge: AI music nodes for ComfyUI. Suno music generation through Suno's official MCP server (OAuth sign-in with your own Suno account), plus a MozartAI backend (Hans 2 REST API)."
 license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.10"
@@ -18,7 +18,7 @@ Documentation = "https://github.com/KennethEhmsen/ComfyUI_Suno_Extension#readme"
 [tool.comfy]
 # Fill in PublisherId after creating a publisher on https://registry.comfy.org
 PublisherId = ""
-DisplayName = "Suno (MCP)"
+DisplayName = "SongForge"
 Icon = ""
 includes = []
 

@@ -7,7 +7,8 @@ You only do steps 1-3 once.
    appears after `@` on your profile page. You can't change it later.
 2. **Put the id in `pyproject.toml`** under `[tool.comfy]`: `PublisherId = "<your id>"`.
    Check `name` too: it is the node pack's permanent id on the registry. It must not contain "ComfyUI"
-   and it can never be changed after the first publish. It is currently `suno-mcp-extension`.
+   and it can never be changed after the first publish. It is `songforge-nodes`
+   (display name "SongForge"). Keep it: the name covers Suno, Mozart and later backends such as Ace Data.
 3. **Create an API key** at https://registry.comfy.org/nodes (pick your publisher, then create a key). On GitHub, add
    it as a repository secret named `REGISTRY_ACCESS_TOKEN` (Settings → Secrets and variables → Actions).
 4. **Publish.** Raise `version` in `pyproject.toml` (for example 0.2.0 → 0.2.1) and push to `main`.
