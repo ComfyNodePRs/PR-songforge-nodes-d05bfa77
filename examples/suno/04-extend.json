@@ -1,19 +1,19 @@
 {
-  "id": "2b68c0a0-877e-5201-96af-f73d140ccde5",
+  "id": "b0a7eb77-86fa-53a5-a0d1-b367a5bcc24b",
   "revision": 0,
   "last_node_id": 4,
-  "last_link_id": 2,
+  "last_link_id": 3,
   "nodes": [
     {
       "id": 1,
-      "type": "SunoSounds",
+      "type": "SunoGenerateSimple",
       "pos": [
         0,
         0
       ],
       "size": [
         380,
-        300
+        320
       ],
       "flags": {},
       "order": 0,
@@ -29,30 +29,12 @@
           }
         },
         {
-          "localized_name": "loop",
-          "name": "loop",
+          "localized_name": "instrumental",
+          "name": "instrumental",
           "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "loop"
-          }
-        },
-        {
-          "localized_name": "tempo",
-          "name": "tempo",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "tempo"
-          }
-        },
-        {
-          "localized_name": "key",
-          "name": "key",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "key"
+            "name": "instrumental"
           }
         },
         {
@@ -65,12 +47,57 @@
           }
         },
         {
+          "localized_name": "model",
+          "name": "model",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        },
+        {
           "localized_name": "title",
           "name": "title",
           "type": "STRING",
           "link": null,
           "widget": {
             "name": "title"
+          }
+        },
+        {
+          "localized_name": "workspace_id",
+          "name": "workspace_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "workspace_id"
+          }
+        },
+        {
+          "localized_name": "duration_strict",
+          "name": "duration_strict",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_strict"
+          }
+        },
+        {
+          "localized_name": "duration_guidance",
+          "name": "duration_guidance",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_guidance"
           }
         },
         {
@@ -81,6 +108,24 @@
           "widget": {
             "name": "dry_run"
           }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
+          "type": "STRING",
+          "link": null
         }
       ],
       "outputs": [
@@ -112,50 +157,59 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoSounds"
+        "Node name for S&R": "SunoGenerateSimple"
       },
       "widgets_values": [
-        "dusty boom bap drum loop",
+        "A warm lo-fi hip hop beat for late-night study",
         true,
-        90,
-        "auto",
         1,
         "fixed",
         "",
-        true
+        0,
+        "",
+        "",
+        "auto",
+        "auto",
+        false
       ]
     },
     {
       "id": 2,
-      "type": "SunoSpeech",
+      "type": "SunoExtend",
       "pos": [
-        0,
-        340
+        440,
+        0
       ],
       "size": [
         380,
-        460
+        520
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "mode",
-          "name": "mode",
-          "type": "COMBO",
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 1
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
           "link": null,
           "widget": {
-            "name": "mode"
+            "name": "song"
           }
         },
         {
-          "localized_name": "text",
-          "name": "text",
-          "type": "STRING",
+          "localized_name": "continue_at",
+          "name": "continue_at",
+          "type": "FLOAT",
           "link": null,
           "widget": {
-            "name": "text"
+            "name": "continue_at"
           }
         },
         {
@@ -168,39 +222,21 @@
           }
         },
         {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "lyrics"
+          }
+        },
+        {
           "localized_name": "style",
           "name": "style",
           "type": "STRING",
           "link": null,
           "widget": {
             "name": "style"
-          }
-        },
-        {
-          "localized_name": "backing_music",
-          "name": "backing_music",
-          "type": "BOOLEAN",
-          "link": null,
-          "widget": {
-            "name": "backing_music"
-          }
-        },
-        {
-          "localized_name": "vocal_gender",
-          "name": "vocal_gender",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "vocal_gender"
-          }
-        },
-        {
-          "localized_name": "voice_id",
-          "name": "voice_id",
-          "type": "STRING",
-          "link": null,
-          "widget": {
-            "name": "voice_id"
           }
         },
         {
@@ -213,6 +249,24 @@
           }
         },
         {
+          "localized_name": "exclude",
+          "name": "exclude",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "exclude"
+          }
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
           "localized_name": "duration_seconds",
           "name": "duration_seconds",
           "type": "INT",
@@ -222,21 +276,30 @@
           }
         },
         {
-          "localized_name": "duration_strict",
-          "name": "duration_strict",
-          "type": "COMBO",
+          "localized_name": "audio_influence",
+          "name": "audio_influence",
+          "type": "FLOAT",
           "link": null,
           "widget": {
-            "name": "duration_strict"
+            "name": "audio_influence"
           }
         },
         {
-          "localized_name": "duration_guidance",
-          "name": "duration_guidance",
-          "type": "COMBO",
+          "localized_name": "style_influence",
+          "name": "style_influence",
+          "type": "FLOAT",
           "link": null,
           "widget": {
-            "name": "duration_guidance"
+            "name": "style_influence"
+          }
+        },
+        {
+          "localized_name": "weirdness",
+          "name": "weirdness",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "weirdness"
           }
         },
         {
@@ -249,6 +312,24 @@
           }
         },
         {
+          "localized_name": "instrumental",
+          "name": "instrumental",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "instrumental"
+          }
+        },
+        {
+          "localized_name": "variety",
+          "name": "variety",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "variety"
+          }
+        },
+        {
           "localized_name": "dry_run",
           "name": "dry_run",
           "type": "BOOLEAN",
@@ -256,6 +337,27 @@
           "widget": {
             "name": "dry_run"
           }
+        },
+        {
+          "localized_name": "max_mode",
+          "name": "max_mode",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "max_mode"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
         }
       ],
       "outputs": [
@@ -287,35 +389,39 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoSpeech"
+        "Node name for S&R": "SunoExtend"
       },
       "widgets_values": [
-        "script (read my words)",
-        "Welcome to the late show. Here are three new songs.",
+        1,
+        0.0,
         1,
         "fixed",
-        "calm late-night radio host",
-        false,
-        "auto",
+        "",
+        "add a mellow piano solo",
+        "",
         "",
         "",
         0,
-        "auto",
-        "auto",
+        -1.0,
+        -1.0,
+        -1.0,
         "",
-        true
+        "match source",
+        -1,
+        false,
+        false
       ]
     },
     {
       "id": 3,
-      "type": "SunoLoadAudio",
+      "type": "SunoFullSong",
       "pos": [
-        440,
+        880,
         0
       ],
       "size": [
-        340,
-        220
+        300,
+        120
       ],
       "flags": {},
       "order": 2,
@@ -325,25 +431,7 @@
           "localized_name": "clip_id",
           "name": "clip_id",
           "type": "STRING",
-          "link": 1
-        },
-        {
-          "localized_name": "format",
-          "name": "format",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "format"
-          }
-        },
-        {
-          "localized_name": "allow_download_credit",
-          "name": "allow_download_credit",
-          "type": "BOOLEAN",
-          "link": null,
-          "widget": {
-            "name": "allow_download_credit"
-          }
+          "link": 2
         },
         {
           "localized_name": "song",
@@ -353,47 +441,37 @@
           "widget": {
             "name": "song"
           }
-        },
-        {
-          "localized_name": "save_file",
-          "name": "save_file",
-          "type": "BOOLEAN",
-          "link": null,
-          "widget": {
-            "name": "save_file"
-          }
         }
       ],
       "outputs": [
         {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
-          "links": null
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "links": [
+            3
+          ]
         },
         {
-          "localized_name": "title",
-          "name": "title",
+          "localized_name": "raw_json",
+          "name": "raw_json",
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoLoadAudio"
+        "Node name for S&R": "SunoFullSong"
       },
       "widgets_values": [
-        "mp3",
-        false,
-        1,
-        true
+        1
       ]
     },
     {
       "id": 4,
       "type": "SunoLoadAudio",
       "pos": [
-        440,
-        340
+        1240,
+        0
       ],
       "size": [
         340,
@@ -407,7 +485,7 @@
           "localized_name": "clip_id",
           "name": "clip_id",
           "type": "STRING",
-          "link": 2
+          "link": 3
         },
         {
           "localized_name": "format",
@@ -476,13 +554,21 @@
       1,
       1,
       0,
-      3,
+      2,
       0,
       "STRING"
     ],
     [
       2,
       2,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      3,
+      3,
       0,
       4,
       0,

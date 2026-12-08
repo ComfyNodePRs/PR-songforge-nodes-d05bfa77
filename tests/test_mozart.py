@@ -158,8 +158,8 @@ def test_paid_nodes_take_has_key_input():
 
 def test_example_workflows_run_key_node_first():
     from pathlib import Path
-    root = Path(__file__).resolve().parent.parent / "examples"
-    for name in ("06-mozart-song.json", "07-mozart-stems.json"):
+    root = Path(__file__).resolve().parent.parent / "examples" / "mozart"
+    for name in ("01-song.json", "02-stems.json"):
         wf = json.loads((root / name).read_text(encoding="utf-8"))
         key = next(n for n in wf["nodes"] if n["type"] == "MozartApiKey")
         assert key["widgets_values"][1] == ""  # never ship a key in an example
