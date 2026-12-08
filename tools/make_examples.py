@@ -141,10 +141,40 @@ def stems():
     w.dump(ROOT / "examples" / "05-stems.json")
 
 
+def mozart_song():
+    w = WF()
+    key = w.node("MozartApiKey", (0, 0), {"action": "status"}, (340, 140))
+    acc = w.node("MozartAccount", (0, 200), {}, (340, 200))
+    gen = w.node("MozartGenerate", (400, 0), {
+        "prompt": "An upbeat synthwave song about driving through a neon city at night, "
+                  "gated drums, warm analog bass, female vocals", "duration_seconds": 0}, (400, 460))
+    a = w.node("MozartLoadAudio", (860, 0), {"song": 1}, (340, 220))
+    b = w.node("MozartLoadAudio", (860, 280), {"song": 2}, (340, 220))
+    w.link(key, "has_key", acc, "has_key")
+    w.link(gen, "song_ids", a, "song_id")
+    w.link(gen, "song_ids", b, "song_id")
+    w.dump(ROOT / "examples" / "06-mozart-song.json")
+
+
+def mozart_stems():
+    w = WF()
+    gen = w.node("MozartGenerate", (0, 0), {
+        "prompt": "A warm lo-fi hip hop beat with a soft female vocal hook"}, (400, 460))
+    st = w.node("MozartStems", (460, 0), {"song": 1, "mode": "twoStem"}, (360, 240))
+    v = w.node("MozartLoadStem", (880, 0), {"label": "vocals"}, (320, 160))
+    i = w.node("MozartLoadStem", (880, 220), {"label": "instrumental"}, (320, 160))
+    w.link(gen, "song_ids", st, "song_id")
+    w.link(st, "stems_json", v, "stems_json")
+    w.link(st, "stems_json", i, "stems_json")
+    w.dump(ROOT / "examples" / "07-mozart-stems.json")
+
+
 if __name__ == "__main__":
     simple()
     custom()
     builders()
     extend()
     stems()
+    mozart_song()
+    mozart_stems()
     print("ok")

@@ -316,20 +316,21 @@ def _free_url_from_retrieve(cid: str, client, tries: int = 3, sleep=time.sleep) 
     return None
 
 
-def save_to_output(data: bytes, title: str, clip_id: str, ext: str, song: int = 1) -> dict[str, str]:
-    """Write the song to <output>/suno and return ComfyUI's file reference."""
+def save_to_output(data: bytes, title: str, clip_id: str, ext: str, song: int = 1,
+                   subfolder: str = "suno") -> dict[str, str]:
+    """Write the song to <output>/<subfolder> and return ComfyUI's file reference."""
     try:
         import folder_paths  # type: ignore
         out_dir = folder_paths.get_output_directory()
     except Exception:
         out_dir = "output"
     from pathlib import Path
-    folder = Path(out_dir) / "suno"
+    folder = Path(out_dir) / subfolder
     folder.mkdir(parents=True, exist_ok=True)
     filename = f"{_safe_name(title)}_{clip_id[:8]}-{song}.{ext}"
     (folder / filename).write_bytes(data)
-    print(f"[Suno] Load Audio: saved {folder / filename}")
-    return {"filename": filename, "subfolder": "suno", "type": "output"}
+    print(f"[{subfolder.capitalize()}] Load Audio: saved {folder / filename}")
+    return {"filename": filename, "subfolder": subfolder, "type": "output"}
 
 
 class SunoLoadAudio:

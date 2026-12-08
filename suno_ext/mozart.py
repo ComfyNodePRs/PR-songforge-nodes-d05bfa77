@@ -1,0 +1,685 @@
+"""MozartAI backend nodes (REST API, model hans-2).
+
+Mozart runs beside the Suno nodes as its own set of nodes (category "Mozart"):
+the two services take different inputs (a prompt instead of style + exclude,
+section rewrite instead of extend, stems as direct files) and use different
+sign-in (API key instead of OAuth), so one node per service reads clearer
+than a backend switch that hides half the widgets.
+
+Credit safety is the same as for Suno: every spending node sends an
+idempotency key built from its inputs + ``run_number``. Running it again with
+the same inputs returns the first job and charges nothing. ``dry_run`` prices
+a request without starting it.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from .generate import RUN_NUMBER_FIXED, RUN_NUMBER_INPUT, decode_audio, fetch_bytes, save_to_output, split_ids
+from .mozart_client import MozartClient, MozartError, idempotency_key, key_source, mask, remove_key, save_key
+from .mozart_client import api_key as current_key
+
+CATEGORY = "Mozart"
+EDIT_CATEGORY = f"{CATEGORY}/edit"
+SUBFOLDER = "mozart"
+
+SONG_INPUT = ("INT", {"default": 1, "min": 1, "max": 24,
+                      "tooltip": "Which song when several ids come in (Mozart makes 2 per run)."})
+DRY_RUN = ("BOOLEAN", {"default": False,
+                       "tooltip": "On = only show the price and your balance. Nothing is created or charged."})
+SLIDER = ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.05,
+                    "tooltip": "-1 = let the model decide. 0-1 otherwise."})
+WAIT_INPUT = ("INT", {"default": 600, "min": 30, "max": 1800})
+
+JOB_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING")
+JOB_NAMES = ("song_ids", "song_id_1", "song_id_2", "job_id", "raw_json")
+
+
+def client() -> MozartClient:
+    """One place to build the client, so tests can swap it."""
+    return MozartClient()
+
+
+def _pick(song_ids: str, song: int) -> str:
+    ids = split_ids(song_ids)
+    if not ids:
+        raise MozartError("No Mozart song id given. (Was the generating node a dry run?)")
+    return ids[min(max(int(song), 1), len(ids)) - 1]
+
+
+def _clean(text: str) -> str:
+    return (text or "").strip()
+
+
+def _check_len(name: str, value: str, limit: int) -> None:
+    if len(value) > limit:
+        raise MozartError(f"{name} is {len(value)} characters; Mozart accepts at most {limit}.")
+
+
+def _summary_estimate(est: dict[str, Any] | None) -> str:
+    est = est or {}
+    return (f"Dry run: costs {est.get('credits_required', '?')} credits. "
+            f"Balance {est.get('balance', '?')} -> {est.get('balance_after', '?')}. Nothing was started.")
+
+
+def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
+              c: MozartClient | None = None) -> dict[str, Any]:
+    """POST a job with a stable idempotency key; return ComfyUI's ui/result dict."""
+    c = c or client()
+    body = {k: v for k, v in body.items() if v is not None}
+    if body.get("dry_run"):
+        res = c.post(path, body, idem="dry-" + uuid.uuid4().hex)
+        text = _summary_estimate(res.get("estimate"))
+        print(f"[Mozart] {label}: {text}")
+        return {"ui": {"text": [text]},
+                "result": ("", "", "", "", json.dumps(res, indent=2, ensure_ascii=False))}
+    idem = idempotency_key(path, body, run_number)
+    print(f"[Mozart] {label}: starting job (run_number {run_number})")
+    res = c.post(path, body, idem=idem)
+    job = res.get("job") or {}
+    job_id = str(job.get("id") or "")
+    if not job_id:
+        raise MozartError(f"Mozart started no job: {json.dumps(res)[:300]}")
+    ids = [str(i) for i in job.get("song_ids") or []]
+    print(f"[Mozart] {label}: job {job_id} ({job.get('status')}), songs {ids}")
+    text = f"{label}: job {job_id} {job.get('status', '')}" + (f", songs {', '.join(ids)}" if ids else "")
+    return {"ui": {"text": [text]},
+            "result": (",".join(ids), ids[0] if ids else "", ids[1] if len(ids) > 1 else "", job_id,
+                       json.dumps(res, indent=2, ensure_ascii=False))}
+
+
+# ------------------------------------------------------------- key / account
+
+class MozartApiKey:
+    """Save, check or remove your Mozart API key (kept in ComfyUI's user folder, not in the workflow)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "action": (["status", "save", "remove"], {"default": "status"}),
+            },
+            "optional": {
+                "api_key": ("STRING", {"default": "",
+                    "tooltip": "Paste a key from mozartai.com/developers/account and run with 'save'. "
+                               "Then clear this box: the key is kept in user/suno/mozart.json, and anything "
+                               "left here is saved inside the workflow."}),
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "BOOLEAN")
+    RETURN_NAMES = ("status", "has_key")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = "Stores the Mozart API key used by every Mozart node. MOZART_API_KEY (environment) wins if set."
+
+    @classmethod
+    def IS_CHANGED(cls, **_):
+        return float("nan")
+
+    def run(self, action: str, api_key: str = ""):
+        key_in = _clean(api_key)
+        if action == "save":
+            if not key_in:
+                raise MozartError("Paste your Mozart API key into api_key first.")
+            save_key(key_in)
+            text = f"Saved Mozart API key {mask(key_in)}. Now clear the api_key box so it isn't kept in the workflow."
+        elif action == "remove":
+            text = "Removed the saved Mozart API key." if remove_key() else "No saved Mozart API key to remove."
+        else:
+            text = ""
+        current = current_key()
+        status = (f"Mozart API key {mask(current)} from {key_source()}." if current
+                  else "No Mozart API key. Paste one and run with action 'save'.")
+        text = (text + "\n" + status).strip()
+        return {"ui": {"text": [text]}, "result": (text, bool(current))}
+
+
+def summarize_account(me: dict[str, Any], credits: dict[str, Any]) -> str:
+    lines = []
+    user = me.get("user") if isinstance(me.get("user"), dict) else {}
+    name = user.get("email") or user.get("name") or me.get("email") or me.get("name")
+    lines.append(f"Account: {name or 'connected'}")
+    plan = me.get("plan")
+    if isinstance(plan, dict):
+        plan = plan.get("name") or plan.get("id")
+    if plan:
+        lines.append(f"Plan: {plan}")
+    if me.get("test_mode") or me.get("livemode") is False:
+        lines.append("Test mode: on (sample results, no real songs)")
+    if "error" in credits:
+        lines.append(f"Credits: {credits['error']}")
+    else:
+        lines.append(f"Credits available: {credits.get('available', credits.get('balance', 'unknown'))}")
+        if credits.get("key_daily_limit") is not None:
+            lines.append(f"Key spent today: {credits.get('key_spent_today', 0)} of {credits['key_daily_limit']}")
+        ops = credits.get("operation_credits") or []
+        if ops:
+            lines.append("Costs: " + ", ".join(f"{o.get('operation')} {o.get('credits')}/{o.get('per')}"
+                                               for o in ops if isinstance(o, dict)))
+    return "\n".join(lines)
+
+
+class MozartAccount:
+    """Show the Mozart account, plan and credits. Free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {"refresh": ("INT", {"default": 0, "min": 0, "max": 2**31 - 1,
+                                              "tooltip": "Change to fetch again."})},
+            "optional": {"has_key": ("BOOLEAN", {"forceInput": True,
+                         "tooltip": "Connect from Mozart API Key so this runs after the key is saved."})},
+        }
+
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("summary", "raw_json")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = "Reads your Mozart account and credit balance. Spends no credits."
+
+    def run(self, refresh: int, has_key: bool | None = None):
+        c = client()
+        me = c.get("me")
+        try:
+            credits = c.get("credits")
+        except MozartError as exc:
+            credits = {"error": str(exc)}
+        summary = summarize_account(me, credits)
+        raw = json.dumps({"me": me, "credits": credits}, indent=2, ensure_ascii=False)
+        return {"ui": {"text": [summary]}, "result": (summary, raw)}
+
+
+# ------------------------------------------------------------------ generate
+
+class MozartGenerate:
+    """Make two songs from a prompt (and optional lyrics) with Hans 2. Spends credits (25 per run)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "prompt": ("STRING", {"multiline": True,
+                                      "default": "An upbeat synthwave song about driving at night",
+                                      "tooltip": "Style, mood, instruments, topic. Connect a Suno Style Builder "
+                                                 "or Genre Recipe 'style' here if you like."}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "run_number": RUN_NUMBER_INPUT,
+            },
+            "optional": {
+                "lyrics": ("STRING", {"multiline": True, "default": "",
+                                      "tooltip": "Empty = Mozart writes them. [Verse]/[Chorus] labels work. "
+                                                 "Not allowed with instrumental."}),
+                "title": ("STRING", {"default": ""}),
+                "duration_seconds": ("INT", {"default": 0, "min": 0, "max": 300,
+                                             "tooltip": "0 = let Mozart choose. Up to 300."}),
+                "model": (["hans-2"], {"default": "hans-2"}),
+                "project_id": ("STRING", {"default": ""}),
+                "dry_run": DRY_RUN,
+            },
+        }
+
+    RETURN_TYPES = JOB_TYPES
+    RETURN_NAMES = JOB_NAMES
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Creates 2 songs with Mozart Hans 2 (25 credits). Same inputs + same run_number "
+                   "returns the same job without a new charge.")
+
+    def run(self, prompt: str, instrumental: bool, run_number: int, lyrics: str = "", title: str = "",
+            duration_seconds: int = 0, model: str = "hans-2", project_id: str = "", dry_run: bool = False):
+        prompt, lyrics, title = _clean(prompt), _clean(lyrics), _clean(title)
+        if not prompt:
+            raise MozartError("Write a prompt.")
+        if lyrics and instrumental:
+            raise MozartError("Lyrics and instrumental can't be combined. Clear one of them.")
+        _check_len("Prompt", prompt, 10000)
+        _check_len("Lyrics", lyrics, 3000)
+        body: dict[str, Any] = {"prompt": prompt, "model": model or "hans-2"}
+        if instrumental:
+            body["instrumental"] = True
+        if lyrics:
+            body["lyrics"] = lyrics
+        if title:
+            body["title"] = title[:200]
+        if duration_seconds:
+            body["duration_seconds"] = int(duration_seconds)
+        if _clean(project_id):
+            body["project_id"] = _clean(project_id)
+        if dry_run:
+            body["dry_run"] = True
+        return start_job("songs", body, run_number, "Generate")
+
+
+class MozartWait:
+    """Wait until a Mozart job has finished. Free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {"required": {"job_id": ("STRING", {"forceInput": True}),
+                             "until": (["complete", "playable"], {"default": "complete"}),
+                             "max_wait_seconds": WAIT_INPUT}}
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("song_ids", "summary", "job_json")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+
+    def run(self, job_id: str, until: str, max_wait_seconds: int):
+        ids = split_ids(job_id)
+        if not ids:
+            raise MozartError("No job id given. (Was the generating node a dry run?)")
+        jobs = client().wait_jobs(ids, until, max_wait_seconds)
+        lines, songs = [], []
+        for j in jobs:
+            songs += [str(s) for s in j.get("song_ids") or []]
+            err = j.get("error") or {}
+            lines.append(f"{j.get('kind', 'job')} {j.get('id')}: {j.get('status')}"
+                         + (f", {j['credits_charged']} credits" if j.get("credits_charged") is not None else "")
+                         + (f" - {err.get('message')}" if err else ""))
+        summary = "\n".join(lines)
+        return {"ui": {"text": [summary]},
+                "result": (",".join(songs), summary, json.dumps(jobs, indent=2, ensure_ascii=False))}
+
+
+class MozartLoadAudio:
+    """Load a finished Mozart song as ComfyUI AUDIO. Downloads are free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True,
+                    "tooltip": "One id, or song_ids from Mozart Generate (then 'song' picks which)."}),
+                "format": (["mp3", "wav", "flac"], {"default": "mp3"}),
+            },
+            "optional": {
+                "song": SONG_INPUT,
+                "save_file": ("BOOLEAN", {"default": True,
+                              "tooltip": "Save to output/mozart and show a player on this node."}),
+                "max_wait_seconds": WAIT_INPUT,
+            },
+        }
+
+    RETURN_TYPES = ("AUDIO", "STRING")
+    RETURN_NAMES = ("audio", "title")
+    FUNCTION = "run"
+    CATEGORY = CATEGORY
+    OUTPUT_NODE = True
+
+    def run(self, song_id: str, format: str, song: int = 1, save_file: bool = True,
+            max_wait_seconds: int = 600):
+        ids = split_ids(song_id)
+        sid = _pick(song_id, song)
+        song = min(max(int(song), 1), len(ids))
+        c = client()
+        print(f"[Mozart] Load Audio: fetching {sid} as {format}")
+        info = c.wait_song(sid, max_wait_seconds)
+        # A fresh key per call: the download is free, and replaying an old key could return an expired link.
+        dl = c.post(f"songs/{sid}/download", {"format": format}, idem="dl-" + uuid.uuid4().hex)
+        url = dl.get("url")
+        if not url:
+            raise MozartError(f"Mozart gave no download link: {json.dumps(dl)[:300]}")
+        data = fetch_bytes(url)
+        title = str(info.get("title") or sid)
+        audio = decode_audio(data)
+        ui: dict[str, Any] = {"text": [f"{title} ({sid})"]}
+        if save_file:
+            ui["audio"] = [save_to_output(data, title, ids[0], format, song, subfolder=SUBFOLDER)]
+        return {"ui": ui, "result": (audio, title)}
+
+
+# --------------------------------------------------------------------- edits
+
+class MozartCover:
+    """Restyle a finished song, keeping its melody (hans-2-cover). Spends credits (27 per run)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True}),
+                "song": SONG_INPUT,
+                "prompt": ("STRING", {"multiline": True, "default": "",
+                                      "tooltip": "The new style, mood and instruments."}),
+                "run_number": RUN_NUMBER_FIXED,
+            },
+            "optional": {
+                "lyrics": ("STRING", {"multiline": True, "default": ""}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "title": ("STRING", {"default": ""}),
+                "prompt_strength": SLIDER,
+                "creative_variation": SLIDER,
+                "dry_run": DRY_RUN,
+            },
+        }
+
+    RETURN_TYPES = JOB_TYPES
+    RETURN_NAMES = JOB_NAMES
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = "Makes 2 covers of a finished Mozart song in a new style (27 credits)."
+
+    def run(self, song_id: str, song: int, prompt: str, run_number: int, lyrics: str = "",
+            instrumental: bool = False, title: str = "", prompt_strength: float = -1.0,
+            creative_variation: float = -1.0, dry_run: bool = False):
+        sid = _pick(song_id, song)
+        prompt, lyrics = _clean(prompt), _clean(lyrics)
+        if not prompt:
+            raise MozartError("Write a prompt with the cover's new style.")
+        if lyrics and instrumental:
+            raise MozartError("Lyrics and instrumental can't be combined.")
+        _check_len("Prompt", prompt, 1000)
+        _check_len("Lyrics", lyrics, 3000)
+        c = client()
+        c.wait_song(sid)
+        body: dict[str, Any] = {"source_song_id": sid, "prompt": prompt, "model": "hans-2-cover"}
+        if lyrics:
+            body["lyrics"] = lyrics
+        if instrumental:
+            body["instrumental"] = True
+        if _clean(title):
+            body["title"] = _clean(title)[:200]
+        for name, v in (("prompt_strength", prompt_strength), ("creative_variation", creative_variation)):
+            if v is not None and v >= 0:
+                body[name] = round(float(v), 3)
+        if dry_run:
+            body["dry_run"] = True
+        return start_job("covers", body, run_number, "Cover", c)
+
+
+class MozartEditSection:
+    """Rewrite a 3-60 s section of a song (Mozart inpaint). Spends credits (33 per minute of song)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True}),
+                "song": SONG_INPUT,
+                "start_seconds": ("FLOAT", {"default": 30.0, "min": 0.0, "max": 600.0, "step": 0.5}),
+                "end_seconds": ("FLOAT", {"default": 45.0, "min": 0.5, "max": 600.0, "step": 0.5}),
+                "run_number": RUN_NUMBER_FIXED,
+            },
+            "optional": {
+                "prompt": ("STRING", {"multiline": True, "default": "",
+                                      "tooltip": "What changes: style, mood, instruments."}),
+                "lyrics": ("STRING", {"multiline": True, "default": "",
+                                      "tooltip": "New words for the section. Empty = keep the original words."}),
+                "instrumental": ("BOOLEAN", {"default": False}),
+                "title": ("STRING", {"default": ""}),
+                "dry_run": DRY_RUN,
+            },
+        }
+
+    RETURN_TYPES = JOB_TYPES
+    RETURN_NAMES = JOB_NAMES
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Rewrites one section (3-60 s) of a finished song and returns 2 new full songs. "
+                   "Mozart has no 'extend'; use this to change a part instead.")
+
+    def run(self, song_id: str, song: int, start_seconds: float, end_seconds: float, run_number: int,
+            prompt: str = "", lyrics: str = "", instrumental: bool = False, title: str = "",
+            dry_run: bool = False):
+        sid = _pick(song_id, song)
+        prompt, lyrics = _clean(prompt), _clean(lyrics)
+        length = float(end_seconds) - float(start_seconds)
+        if not 3 <= length <= 60:
+            raise MozartError(f"The section is {length:g} s; it must be 3-60 s long.")
+        if not prompt and not lyrics:
+            raise MozartError("Give a prompt, lyrics, or both.")
+        if lyrics and instrumental:
+            raise MozartError("Lyrics and instrumental can't be combined.")
+        c = client()
+        info = c.wait_song(sid)
+        dur = info.get("duration_seconds")
+        if dur and float(end_seconds) > float(dur):
+            raise MozartError(f"end_seconds ({end_seconds:g}) is past the song's end ({float(dur):g} s).")
+        body: dict[str, Any] = {"source_song_id": sid, "start_seconds": round(float(start_seconds), 2),
+                                "end_seconds": round(float(end_seconds), 2)}
+        if prompt:
+            body["prompt"] = prompt
+        if lyrics:
+            body["lyrics"] = lyrics
+        if instrumental:
+            body["instrumental"] = True
+        if _clean(title):
+            body["title"] = _clean(title)[:200]
+        if dry_run:
+            body["dry_run"] = True
+        return start_job("inpaints", body, run_number, "Edit Section", c)
+
+
+# --------------------------------------------------------------------- stems
+
+def _expired(output: dict[str, Any], now: datetime | None = None) -> bool:
+    exp = output.get("url_expires_at")
+    if not exp:
+        return False
+    try:
+        when = datetime.fromisoformat(str(exp).replace("Z", "+00:00"))
+    except ValueError:
+        return False
+    return when <= (now or datetime.now(timezone.utc))
+
+
+def stem_outputs(job: dict[str, Any]) -> list[dict[str, Any]]:
+    return [o for o in job.get("outputs") or [] if isinstance(o, dict) and o.get("type") == "stem"]
+
+
+def find_stem(outputs: list[dict[str, Any]], label: str) -> dict[str, Any] | None:
+    want = label.strip().lower()
+    exact = [o for o in outputs if str(o.get("label") or "").lower() == want]
+    if exact:
+        return exact[0]
+    part = [o for o in outputs if want in str(o.get("label") or "").lower()
+            and not (want == "vocals" and "backing" in str(o.get("label") or "").lower())]
+    return part[0] if part else None
+
+
+def _job_result(job: dict[str, Any]) -> dict[str, Any]:
+    status = job.get("status")
+    if status != "succeeded":
+        err = job.get("error") or {}
+        raise MozartError(f"Mozart job {job.get('id')} {status}: {err.get('message') or 'no details'}"
+                          + (f" ({err.get('next_step')})" if err.get("next_step") else "")
+                          + (" Credits were refunded." if job.get("credits_refunded") else ""))
+    return job
+
+
+class MozartStems:
+    """Split a finished song into stems. Spends credits (about 23 per minute of song)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True}),
+                "song": SONG_INPUT,
+                "mode": (["twoStem", "fourStem"], {"default": "twoStem",
+                         "tooltip": "twoStem = vocals + instrumental (+ backing vocals). "
+                                    "fourStem = up to nine labelled instruments."}),
+                "run_number": RUN_NUMBER_FIXED,
+                "max_wait_seconds": WAIT_INPUT,
+            },
+            "optional": {"dry_run": DRY_RUN},
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("stems_json", "labels", "summary")
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = "Splits a song into stems. Use Mozart Load Stem to load each part."
+
+    def run(self, song_id: str, song: int, mode: str, run_number: int, max_wait_seconds: int,
+            dry_run: bool = False):
+        sid = _pick(song_id, song)
+        c = client()
+        c.wait_song(sid)
+        body: dict[str, Any] = {"mode": mode}
+        path = f"songs/{sid}/stems"
+        if dry_run:
+            out = start_job(path, {**body, "dry_run": True}, run_number, "Stems", c)
+            return {"ui": out["ui"], "result": ("", "", out["ui"]["text"][0])}
+        res = c.post(path, body, idem=idempotency_key(path, body, run_number))
+        job_id = str((res.get("job") or {}).get("id") or "")
+        if not job_id:
+            raise MozartError(f"Mozart started no stems job: {json.dumps(res)[:300]}")
+        print(f"[Mozart] Stems: splitting {sid} ({mode}), job {job_id}")
+        job = _job_result(c.wait_jobs([job_id], "complete", max_wait_seconds)[0])
+        stems = stem_outputs(job)
+        if not stems:
+            raise MozartError(f"The stems job finished without stems: {json.dumps(job)[:300]}")
+        labels = [str(s.get("label") or "?") for s in stems]
+        summary = f"Stems job {job_id}: {len(stems)} stems ({', '.join(labels)})" + (
+            f", {job['credits_charged']} credits" if job.get("credits_charged") is not None else "")
+        print(f"[Mozart] {summary}")
+        return {"ui": {"text": [summary]},
+                "result": (json.dumps(job, indent=2, ensure_ascii=False), ",".join(labels), summary)}
+
+
+class MozartLoadStem:
+    """Load one stem from Mozart Stems as ComfyUI AUDIO. Free."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "stems_json": ("STRING", {"forceInput": True}),
+                "label": ("STRING", {"default": "vocals",
+                          "tooltip": "Stem label, e.g. vocals, instrumental, drums, bass. "
+                                     "Mozart Stems lists the labels it got."}),
+            },
+            "optional": {"save_file": ("BOOLEAN", {"default": True})},
+        }
+
+    RETURN_TYPES = ("AUDIO", "STRING")
+    RETURN_NAMES = ("audio", "label")
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+
+    def run(self, stems_json: str, label: str, save_file: bool = True):
+        try:
+            job = json.loads(stems_json)
+        except ValueError:
+            raise MozartError("stems_json must come from Mozart Stems.") from None
+        if not isinstance(job, dict) or not job.get("id"):
+            raise MozartError("stems_json is empty. (Was Mozart Stems a dry run?)")
+        stem = find_stem(stem_outputs(job), label)
+        if stem and (_expired(stem) or not stem.get("url")):
+            # Links are short-lived: ask for the job again (free) for fresh ones.
+            job = client().get(f"jobs/{job['id']}")
+            stem = find_stem(stem_outputs(job), label)
+        if not stem or not stem.get("url"):
+            have = ", ".join(str(s.get("label")) for s in stem_outputs(job)) or "nothing"
+            raise MozartError(f"No '{label}' stem in this split. It has: {have}.")
+        data = fetch_bytes(stem["url"])
+        name = str(stem.get("label") or label)
+        audio = decode_audio(data)
+        ui: dict[str, Any] = {"text": [name]}
+        if save_file:
+            ext = "wav" if data[:4] == b"RIFF" else ("flac" if data[:4] == b"fLaC" else "mp3")
+            ui["audio"] = [save_to_output(data, f"stem_{name}", str(job["id"]), ext, 1, subfolder=SUBFOLDER)]
+        return {"ui": ui, "result": (audio, name)}
+
+
+class MozartMidi:
+    """Turn a finished song into MIDI and save it to output/mozart. Spends credits (16 per run)."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True}),
+                "song": SONG_INPUT,
+                "run_number": RUN_NUMBER_FIXED,
+                "max_wait_seconds": WAIT_INPUT,
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("midi_path", "job_json")
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+
+    def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int):
+        sid = _pick(song_id, song)
+        c = client()
+        info = c.wait_song(sid)
+        body = {"song_id": sid}
+        res = c.post("midi", body, idem=idempotency_key("midi", body, run_number))
+        job_id = str((res.get("job") or {}).get("id") or "")
+        if not job_id:
+            raise MozartError(f"Mozart started no MIDI job: {json.dumps(res)[:300]}")
+        job = _job_result(c.wait_jobs([job_id], "complete", max_wait_seconds)[0])
+        outs = [o for o in job.get("outputs") or [] if isinstance(o, dict) and o.get("type") == "midi" and o.get("url")]
+        if not outs:
+            raise MozartError(f"The MIDI job finished without a file: {json.dumps(job)[:300]}")
+        files = []
+        for n, o in enumerate(outs, 1):
+            data = fetch_bytes(o["url"])
+            title = re.sub(r"[^A-Za-z0-9 _.-]+", "", str(info.get("title") or sid)).strip().replace(" ", "_")[:60]
+            suffix = f"-{_slug(o.get('label'))}" if o.get("label") else (f"-{n}" if len(outs) > 1 else "")
+            files.append(_save_bytes(data, f"{title or 'mozart'}_{sid[:8]}{suffix}.mid"))
+        text = "Saved " + ", ".join(str(f) for f in files)
+        print(f"[Mozart] MIDI: {text}")
+        return {"ui": {"text": [text]},
+                "result": (";".join(str(f) for f in files), json.dumps(job, indent=2, ensure_ascii=False))}
+
+
+def _slug(text: Any) -> str:
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", str(text)).strip("_")[:30]
+
+
+def _save_bytes(data: bytes, filename: str) -> Path:
+    try:
+        import folder_paths  # type: ignore
+        out_dir = folder_paths.get_output_directory()
+    except Exception:
+        out_dir = "output"
+    folder = Path(out_dir) / SUBFOLDER
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / filename).write_bytes(data)
+    return folder / filename
+
+
+NODE_CLASS_MAPPINGS = {
+    "MozartApiKey": MozartApiKey,
+    "MozartAccount": MozartAccount,
+    "MozartGenerate": MozartGenerate,
+    "MozartWait": MozartWait,
+    "MozartLoadAudio": MozartLoadAudio,
+    "MozartCover": MozartCover,
+    "MozartEditSection": MozartEditSection,
+    "MozartStems": MozartStems,
+    "MozartLoadStem": MozartLoadStem,
+    "MozartMidi": MozartMidi,
+}
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "MozartApiKey": "Mozart API Key",
+    "MozartAccount": "Mozart Account",
+    "MozartGenerate": "Mozart Generate",
+    "MozartWait": "Mozart Wait",
+    "MozartLoadAudio": "Mozart Load Audio",
+    "MozartCover": "Mozart Cover",
+    "MozartEditSection": "Mozart Edit Section",
+    "MozartStems": "Mozart Stems",
+    "MozartLoadStem": "Mozart Load Stem",
+    "MozartMidi": "Mozart MIDI",
+}

@@ -45,6 +45,34 @@ Example workflows, in `examples/`. Sign in first.
 - `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
 
+## MozartAI backend
+
+The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https://mozartai.com/developers) (`https://api.mozartai.com/v1`, model Hans 2) instead of Suno. They sit beside the Suno nodes, so you can use either service or both in one workflow. The Suno prompt helpers work here too: connect a Style Builder or Genre Recipe `style` to Mozart's `prompt`, and `lyrics` to `lyrics`.
+
+**API key.** Create one at https://mozartai.com/developers/account. Paste it into **Mozart API Key**, run it once with `save`, then clear the box (anything left in a widget is saved inside the workflow file). The key is kept in `ComfyUI/user/suno/mozart.json`. Setting the `MOZART_API_KEY` environment variable works too and wins over the saved key.
+
+**Credit safety.** Every spending node sends an `idempotency-key` built from its inputs and `run_number`. Running it again with the same inputs returns the first job and charges nothing, even after a restart. Rate-limited (429) and temporary (5xx) failures are retried with the same key, so a retry can't charge twice. Turn on `dry_run` to see the price and your balance without starting anything. Mozart refunds failed jobs.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Mozart API Key** | Saves, checks or removes your API key. | No |
+| **Mozart Account** | Shows your account, plan, available credits, today's spend and per-operation costs. | No |
+| **Mozart Generate** | A prompt plus optional lyrics, title and length (up to 300 s). Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
+| **Mozart Wait** | Waits for a job to finish and shows its status and charge. | No |
+| **Mozart Load Audio** | Waits for a song, downloads it (mp3, wav or flac), loads it as `AUDIO`, saves it to `output/mozart` and shows a player. | No |
+| **Mozart Cover** | Restyles a song and keeps its melody (`hans-2-cover`), with optional lyrics, prompt strength and variation. | **Yes**, 27 per run |
+| **Mozart Edit Section** | Rewrites 3-60 s of a song with a new prompt and/or lyrics, and returns 2 new full songs. Mozart has no "extend"; this is its edit tool. | **Yes**, 33 per minute of song |
+| **Mozart Stems** | Splits a song: `twoStem` (vocals, instrumental, backing vocals) or `fourStem` (up to nine instruments). Waits for the result. | **Yes**, about 23 per minute of song |
+| **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
+| **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. | **Yes**, 16 per run |
+
+The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
+
+Example workflows:
+
+- `06-mozart-song.json`: API Key and Account, then Generate and Load Audio for both songs.
+- `07-mozart-stems.json`: Generate, Stems (twoStem), then Load Stem for the vocals and the instrumental.
+
 If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
 
 ## Install (manual, for now)
@@ -95,4 +123,5 @@ python -m pytest -q
 1. Foundation: MCP client, OAuth sign-in and an account node.
 2. Simple-mode generation, wait/retrieve, and load audio into ComfyUI `AUDIO`.
 3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide.
-4. Extend, cover and stems nodes, and Comfy Registry publishing. *(this release)* The Ace Data Cloud backend option comes later.
+4. Extend, cover and stems nodes, and Comfy Registry publishing. The Ace Data Cloud backend option comes later.
+5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI. *(this release)*
