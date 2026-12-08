@@ -2,7 +2,7 @@
   "id": "2b3c8167-83c6-59e3-be67-5e875ef7a683",
   "revision": 0,
   "last_node_id": 5,
-  "last_link_id": 3,
+  "last_link_id": 4,
   "nodes": [
     {
       "id": 1,
@@ -13,7 +13,7 @@
       ],
       "size": [
         340,
-        140
+        160
       ],
       "flags": {},
       "order": 0,
@@ -40,25 +40,26 @@
       ],
       "outputs": [
         {
-          "localized_name": "status",
-          "name": "status",
-          "type": "STRING",
-          "links": null
-        },
-        {
           "localized_name": "has_key",
           "name": "has_key",
           "type": "BOOLEAN",
           "links": [
-            1
+            1,
+            2
           ]
+        },
+        {
+          "localized_name": "status",
+          "name": "status",
+          "type": "STRING",
+          "links": null
         }
       ],
       "properties": {
         "Node name for S&R": "MozartApiKey"
       },
       "widgets_values": [
-        "status",
+        "save pasted key",
         ""
       ]
     },
@@ -209,6 +210,12 @@
           "widget": {
             "name": "dry_run"
           }
+        },
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "link": 2
         }
       ],
       "outputs": [
@@ -217,8 +224,8 @@
           "name": "song_ids",
           "type": "STRING",
           "links": [
-            2,
-            3
+            3,
+            4
           ]
         },
         {
@@ -281,7 +288,7 @@
           "localized_name": "song_id",
           "name": "song_id",
           "type": "STRING",
-          "link": 2
+          "link": 3
         },
         {
           "localized_name": "format",
@@ -363,7 +370,7 @@
           "localized_name": "song_id",
           "name": "song_id",
           "type": "STRING",
-          "link": 3
+          "link": 4
         },
         {
           "localized_name": "format",
@@ -431,13 +438,21 @@
     [
       1,
       1,
-      1,
+      0,
       2,
       1,
       "BOOLEAN"
     ],
     [
       2,
+      1,
+      0,
+      3,
+      9,
+      "BOOLEAN"
+    ],
+    [
+      3,
       3,
       0,
       4,
@@ -445,7 +460,7 @@
       "STRING"
     ],
     [
-      3,
+      4,
       3,
       0,
       5,
