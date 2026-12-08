@@ -143,7 +143,7 @@ def stems():
 
 def mozart_song():
     w = WF()
-    key = w.node("MozartApiKey", (0, 0), {"action": "status"}, (340, 140))
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
     acc = w.node("MozartAccount", (0, 200), {}, (340, 200))
     gen = w.node("MozartGenerate", (400, 0), {
         "prompt": "An upbeat synthwave song about driving through a neon city at night, "
@@ -151,6 +151,7 @@ def mozart_song():
     a = w.node("MozartLoadAudio", (860, 0), {"song": 1}, (340, 220))
     b = w.node("MozartLoadAudio", (860, 280), {"song": 2}, (340, 220))
     w.link(key, "has_key", acc, "has_key")
+    w.link(key, "has_key", gen, "has_key")
     w.link(gen, "song_ids", a, "song_id")
     w.link(gen, "song_ids", b, "song_id")
     w.dump(ROOT / "examples" / "06-mozart-song.json")
@@ -158,12 +159,15 @@ def mozart_song():
 
 def mozart_stems():
     w = WF()
-    gen = w.node("MozartGenerate", (0, 0), {
+    key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
+    gen = w.node("MozartGenerate", (0, 220), {
         "prompt": "A warm lo-fi hip hop beat with a soft female vocal hook"}, (400, 460))
+    w.link(key, "has_key", gen, "has_key")
     st = w.node("MozartStems", (460, 0), {"song": 1, "mode": "twoStem"}, (360, 240))
     v = w.node("MozartLoadStem", (880, 0), {"label": "vocals"}, (320, 160))
     i = w.node("MozartLoadStem", (880, 220), {"label": "instrumental"}, (320, 160))
     w.link(gen, "song_ids", st, "song_id")
+    w.link(key, "has_key", st, "has_key")
     w.link(st, "stems_json", v, "stems_json")
     w.link(st, "stems_json", i, "stems_json")
     w.dump(ROOT / "examples" / "07-mozart-stems.json")

@@ -49,13 +49,13 @@ Example workflows, in `examples/`. Sign in first.
 
 The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https://mozartai.com/developers) (`https://api.mozartai.com/v1`, model Hans 2) instead of Suno. They sit beside the Suno nodes, so you can use either service or both in one workflow. The Suno prompt helpers work here too: connect a Style Builder or Genre Recipe `style` to Mozart's `prompt`, and `lyrics` to `lyrics`.
 
-**API key.** Create one at https://mozartai.com/developers/account. Paste it into **Mozart API Key**, run it once with `save`, then clear the box (anything left in a widget is saved inside the workflow file). The key is kept in `ComfyUI/user/suno/mozart.json`. Setting the `MOZART_API_KEY` environment variable works too and wins over the saved key.
+**API key.** Create one at https://mozartai.com/developers/account. Paste it into the `api_key` box of **Mozart API Key** and run the workflow. The node saves it to `ComfyUI/user/suno/mozart.json` and the box is emptied right after, so the key isn't kept in the workflow file. From then on the box can stay empty. Connect the node's `has_key` output to Mozart Generate (and the other paid nodes) so it always runs first; the example workflows already do. Setting the `MOZART_API_KEY` environment variable works too and wins over the saved key. Use `remove saved key` to delete it.
 
 **Credit safety.** Every spending node sends an `idempotency-key` built from its inputs and `run_number`. Running it again with the same inputs returns the first job and charges nothing, even after a restart. Rate-limited (429) and temporary (5xx) failures are retried with the same key, so a retry can't charge twice. Turn on `dry_run` to see the price and your balance without starting anything. Mozart refunds failed jobs.
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
-| **Mozart API Key** | Saves, checks or removes your API key. | No |
+| **Mozart API Key** | Saves a pasted API key (then empties the box), shows which key is in use, or removes it. Its `has_key` output goes into the paid Mozart nodes so it runs first. | No |
 | **Mozart Account** | Shows your account, plan, available credits, today's spend and per-operation costs. | No |
 | **Mozart Generate** | A prompt plus optional lyrics, title and length (up to 300 s). Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
 | **Mozart Wait** | Waits for a job to finish and shows its status and charge. | No |

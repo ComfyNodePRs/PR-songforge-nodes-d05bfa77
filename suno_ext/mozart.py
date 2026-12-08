@@ -37,6 +37,9 @@ SLIDER = ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.05,
                     "tooltip": "-1 = let the model decide. 0-1 otherwise."})
 WAIT_INPUT = ("INT", {"default": 600, "min": 30, "max": 1800})
 
+HAS_KEY = ("BOOLEAN", {"forceInput": True,
+                        "tooltip": "Connect from Mozart API Key so the key is saved before this node runs."})
+
 JOB_TYPES = ("STRING", "STRING", "STRING", "STRING", "STRING")
 JOB_NAMES = ("song_ids", "song_id_1", "song_id_2", "job_id", "raw_json")
 
@@ -103,43 +106,44 @@ class MozartApiKey:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "action": (["status", "save", "remove"], {"default": "status"}),
+                "action": (["save pasted key", "remove saved key"], {"default": "save pasted key",
+                    "tooltip": "'save pasted key' saves a key pasted below (or just shows the status "
+                               "when the box is empty). 'remove saved key' deletes it."}),
             },
             "optional": {
                 "api_key": ("STRING", {"default": "",
-                    "tooltip": "Paste a key from mozartai.com/developers/account and run with 'save'. "
-                               "Then clear this box: the key is kept in user/suno/mozart.json, and anything "
-                               "left here is saved inside the workflow."}),
+                    "tooltip": "Paste a key from mozartai.com/developers/account and run the workflow. "
+                               "It is saved to user/suno/mozart.json and this box is cleared, so the "
+                               "key doesn't stay in the workflow."}),
             },
         }
 
-    RETURN_TYPES = ("STRING", "BOOLEAN")
-    RETURN_NAMES = ("status", "has_key")
+    RETURN_TYPES = ("BOOLEAN", "STRING")
+    RETURN_NAMES = ("has_key", "status")
     FUNCTION = "run"
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
-    DESCRIPTION = "Stores the Mozart API key used by every Mozart node. MOZART_API_KEY (environment) wins if set."
+    DESCRIPTION = ("Stores the Mozart API key used by every Mozart node. Connect has_key to the Mozart "
+                   "nodes so this runs first. MOZART_API_KEY (environment) wins if set.")
 
     @classmethod
     def IS_CHANGED(cls, **_):
         return float("nan")
 
-    def run(self, action: str, api_key: str = ""):
+    def run(self, action: str = "save pasted key", api_key: str = ""):
         key_in = _clean(api_key)
-        if action == "save":
-            if not key_in:
-                raise MozartError("Paste your Mozart API key into api_key first.")
-            save_key(key_in)
-            text = f"Saved Mozart API key {mask(key_in)}. Now clear the api_key box so it isn't kept in the workflow."
-        elif action == "remove":
+        text = ""
+        if action.startswith("remove"):
             text = "Removed the saved Mozart API key." if remove_key() else "No saved Mozart API key to remove."
-        else:
-            text = ""
+        elif key_in:
+            save_key(key_in)
+            text = f"Saved Mozart API key {mask(key_in)}."
         current = current_key()
         status = (f"Mozart API key {mask(current)} from {key_source()}." if current
-                  else "No Mozart API key. Paste one and run with action 'save'.")
+                  else "No Mozart API key. Paste one into api_key and run again.")
         text = (text + "\n" + status).strip()
-        return {"ui": {"text": [text]}, "result": (text, bool(current))}
+        # Tells web/mozart_key.js to empty the api_key box, so the key isn't saved in the workflow.
+        return {"ui": {"text": [text], "clear_api_key": [bool(key_in)]}, "result": (bool(current), text)}
 
 
 def summarize_account(me: dict[str, Any], credits: dict[str, Any]) -> str:
@@ -224,6 +228,7 @@ class MozartGenerate:
                 "model": (["hans-2"], {"default": "hans-2"}),
                 "project_id": ("STRING", {"default": ""}),
                 "dry_run": DRY_RUN,
+                "has_key": HAS_KEY,
             },
         }
 
@@ -236,7 +241,7 @@ class MozartGenerate:
                    "returns the same job without a new charge.")
 
     def run(self, prompt: str, instrumental: bool, run_number: int, lyrics: str = "", title: str = "",
-            duration_seconds: int = 0, model: str = "hans-2", project_id: str = "", dry_run: bool = False):
+            duration_seconds: int = 0, model: str = "hans-2", project_id: str = "", dry_run: bool = False, has_key: bool | None = None):
         prompt, lyrics, title = _clean(prompt), _clean(lyrics), _clean(title)
         if not prompt:
             raise MozartError("Write a prompt.")
@@ -361,6 +366,7 @@ class MozartCover:
                 "prompt_strength": SLIDER,
                 "creative_variation": SLIDER,
                 "dry_run": DRY_RUN,
+                "has_key": HAS_KEY,
             },
         }
 
@@ -373,7 +379,7 @@ class MozartCover:
 
     def run(self, song_id: str, song: int, prompt: str, run_number: int, lyrics: str = "",
             instrumental: bool = False, title: str = "", prompt_strength: float = -1.0,
-            creative_variation: float = -1.0, dry_run: bool = False):
+            creative_variation: float = -1.0, dry_run: bool = False, has_key: bool | None = None):
         sid = _pick(song_id, song)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         if not prompt:
@@ -420,6 +426,7 @@ class MozartEditSection:
                 "instrumental": ("BOOLEAN", {"default": False}),
                 "title": ("STRING", {"default": ""}),
                 "dry_run": DRY_RUN,
+                "has_key": HAS_KEY,
             },
         }
 
@@ -433,7 +440,7 @@ class MozartEditSection:
 
     def run(self, song_id: str, song: int, start_seconds: float, end_seconds: float, run_number: int,
             prompt: str = "", lyrics: str = "", instrumental: bool = False, title: str = "",
-            dry_run: bool = False):
+            dry_run: bool = False, has_key: bool | None = None):
         sid = _pick(song_id, song)
         prompt, lyrics = _clean(prompt), _clean(lyrics)
         length = float(end_seconds) - float(start_seconds)
@@ -515,7 +522,7 @@ class MozartStems:
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": WAIT_INPUT,
             },
-            "optional": {"dry_run": DRY_RUN},
+            "optional": {"dry_run": DRY_RUN, "has_key": HAS_KEY},
         }
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -526,7 +533,7 @@ class MozartStems:
     DESCRIPTION = "Splits a song into stems. Use Mozart Load Stem to load each part."
 
     def run(self, song_id: str, song: int, mode: str, run_number: int, max_wait_seconds: int,
-            dry_run: bool = False):
+            dry_run: bool = False, has_key: bool | None = None):
         sid = _pick(song_id, song)
         c = client()
         c.wait_song(sid)
@@ -610,6 +617,7 @@ class MozartMidi:
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": WAIT_INPUT,
             },
+            "optional": {"has_key": HAS_KEY},
         }
 
     RETURN_TYPES = ("STRING", "STRING")
@@ -618,7 +626,7 @@ class MozartMidi:
     CATEGORY = EDIT_CATEGORY
     OUTPUT_NODE = True
 
-    def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int):
+    def run(self, song_id: str, song: int, run_number: int, max_wait_seconds: int, has_key: bool | None = None):
         sid = _pick(song_id, song)
         c = client()
         info = c.wait_song(sid)

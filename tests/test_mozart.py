@@ -130,13 +130,40 @@ def test_missing_key_message(monkeypatch, tmp_path):
 def test_key_storage_and_env_precedence(monkeypatch, tmp_path):
     monkeypatch.delenv("MOZART_API_KEY", raising=False)
     monkeypatch.setenv("SUNO_EXT_CONFIG_DIR", str(tmp_path))
-    out = mz.MozartApiKey().run("save", "  mz_live_abcdefghijkl  ")
-    assert out["result"][1] is True and "mz_liv...ijkl" in out["result"][0]
+    # Default action saves a pasted key and tells the browser to clear the box.
+    out = mz.MozartApiKey().run(api_key="  mz_live_abcdefghijkl  ")
+    has_key, text = out["result"]
+    assert has_key is True and "mz_liv...ijkl" in text and "mz_live_abcdefghijkl" not in text
+    assert out["ui"]["clear_api_key"] == [True]
     assert mc.api_key() == "mz_live_abcdefghijkl"
+    # Empty box: status only, nothing to clear, key still there.
+    out = mz.MozartApiKey().run()
+    assert out["result"][0] is True and out["ui"]["clear_api_key"] == [False]
     monkeypatch.setenv("MOZART_API_KEY", "env_key_value_123456")
     assert mc.api_key() == "env_key_value_123456" and "environment" in mc.key_source()
     monkeypatch.delenv("MOZART_API_KEY")
-    assert mz.MozartApiKey().run("remove")["result"][1] is False
+    assert mz.MozartApiKey().run("remove saved key")["result"][0] is False
+
+
+def test_paid_nodes_take_has_key_input():
+    for cls in (mz.MozartGenerate, mz.MozartCover, mz.MozartEditSection, mz.MozartStems, mz.MozartMidi,
+                mz.MozartAccount):
+        opt = cls.INPUT_TYPES()["optional"]
+        assert opt["has_key"][0] == "BOOLEAN" and opt["has_key"][1]["forceInput"] is True
+
+
+def test_example_workflows_run_key_node_first():
+    from pathlib import Path
+    root = Path(__file__).resolve().parent.parent / "examples"
+    for name in ("06-mozart-song.json", "07-mozart-stems.json"):
+        wf = json.loads((root / name).read_text(encoding="utf-8"))
+        key = next(n for n in wf["nodes"] if n["type"] == "MozartApiKey")
+        assert key["widgets_values"][1] == ""  # never ship a key in an example
+        gens = [n for n in wf["nodes"] if n["type"] == "MozartGenerate"]
+        for g in gens:
+            hk = next(i for i in g["inputs"] if i["name"] == "has_key")
+            link = next(lk for lk in wf["links"] if lk[0] == hk["link"])
+            assert link[1] == key["id"]
 
 
 # ------------------------------------------------------------------ nodes
