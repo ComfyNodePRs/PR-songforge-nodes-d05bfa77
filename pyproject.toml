@@ -11,9 +11,9 @@ classifiers = ["Operating System :: OS Independent"]
 keywords = ["suno", "mozart", "music", "audio", "song", "mcp", "lyrics", "stems"]
 
 [project.urls]
-Repository = "https://github.com/KennethEhmsen/ComfyUI_Suno_Extension"
-Documentation = "https://github.com/KennethEhmsen/ComfyUI_Suno_Extension#readme"
-"Bug Tracker" = "https://github.com/KennethEhmsen/ComfyUI_Suno_Extension/issues"
+Repository = "https://github.com/KennethEhmsen/songforge-nodes"
+Documentation = "https://github.com/KennethEhmsen/songforge-nodes#readme"
+"Bug Tracker" = "https://github.com/KennethEhmsen/songforge-nodes/issues"
 
 [tool.comfy]
 # Fill in PublisherId after creating a publisher on https://registry.comfy.org

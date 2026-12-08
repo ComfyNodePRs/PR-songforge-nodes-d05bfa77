@@ -192,7 +192,7 @@ If you can't drag a workflow file onto the canvas, copy the `examples/suno` and 
 
 ```bat
 cd E:\ComfyUI\ComfyUI-Installs\<your install>\ComfyUI\custom_nodes
-git clone https://github.com/KennethEhmsen/ComfyUI_Suno_Extension.git songforge-nodes
+git clone https://github.com/KennethEhmsen/songforge-nodes.git
 cd songforge-nodes
 ..\..\..\python_embeded\python.exe -m pip install -r requirements.txt
 ```
