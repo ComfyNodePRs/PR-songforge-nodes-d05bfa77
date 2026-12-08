@@ -5,6 +5,7 @@ All notable changes to SongForge. Versions follow `version` in `pyproject.toml`.
 ## 0.5.0
 
 - 15 App Mode apps (`example_workflows/*-app-*.json`): Suno sign-in, quick song, custom song, genre recipe, library, extend, cover and stems; Mozart API key, song, library, cover, stems, instrument loop and plan-credit song. They open as a form with a Run button. Paid apps start with `dry_run` on. Built by `tools/make_apps.py`, pictures by `tools/make_app_thumbnails.py`.
+- Lyrics guard: some other node packs overwrite every `lyrics` widget with their own placeholder (`custom`) when a workflow loads; SongForge nodes now put your lyrics back.
 
 ## 0.4.1
 
