@@ -99,6 +99,15 @@
           "widget": {
             "name": "refresh"
           }
+        },
+        {
+          "localized_name": "skip_stems",
+          "name": "skip_stems",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "skip_stems"
+          }
         }
       ],
       "outputs": [
@@ -142,7 +151,8 @@
         "any",
         false,
         "",
-        0
+        0,
+        true
       ]
     },
     {

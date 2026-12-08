@@ -44,10 +44,18 @@ def test_analyze_polls_until_done(patch):
     assert len(json.loads(beats)) == 2 and fc.calls[0] == ("audio-analysis", {"id": "y"})
 
 
-def test_analyze_unavailable(patch):
+def test_analyze_unavailable_gives_empty_outputs(patch):
     patch({"audio-analysis": [{"status": "unavailable"}]})
-    with pytest.raises(g.SunoError, match="couldn't analyse"):
-        an.SunoAnalyze().run("x", 1, 60)
+    out = an.SunoAnalyze().run("x", 1, 60)
+    assert out["result"][:6] == (0.0, "", "", "", "", "[]")
+    assert "couldn't analyse" in out["ui"]["text"][0]
+
+
+def test_lyric_timing_unavailable_does_not_stop_the_workflow(patch, tmp_path):
+    patch({"audio-lyrics-alignment": [{"status": "processing"}, {"status": "unavailable", "words": []}]})
+    out = an.SunoLyricTiming().run("abc", 1, True, 60)
+    assert out["result"] == ("", "", "[]") and "no word timings" in out["ui"]["text"][0]
+    assert not (tmp_path / "output").exists()
 
 
 WORDS = [{"word": "[Verse]\n", "start_s": 0.0, "end_s": 0.1},
@@ -78,3 +86,21 @@ def test_listen_waits_and_extracts_json(patch):
     answer, js = an.SunoListen().run("c1", 1, "What tempo?", 60)["result"]
     assert answer.startswith("Dreamy") and json.loads(js) == {"bpm": 92}
     assert fc.calls[0] == ("audio-listen", {"id": "c1", "question": "What tempo?"})
+
+
+def test_lyric_lines_join_sub_word_tokens():
+    from suno_ext.analysis import lyric_lines
+    words = [{"word": "Every ", "start_s": 1, "end_s": 1.2}, {"word": "block ", "start_s": 1.2, "end_s": 1.4},
+             {"word": "pi", "start_s": 1.4, "end_s": 1.5}, {"word": "cks ", "start_s": 1.5, "end_s": 1.6},
+             {"word": "turn", "start_s": 1.6, "end_s": 1.7}, {"word": " , ", "start_s": 1.7, "end_s": 1.7},
+             {"word": "we\n", "start_s": 1.7, "end_s": 1.9}, {"word": "Next ", "start_s": 2, "end_s": 2.1}]
+    assert [t for _, _, t in lyric_lines(words)] == ["Every block picks turn, we", "Next"]
+    whole = [{"word": "Hello", "start_s": 0, "end_s": 1}, {"word": "world", "start_s": 1, "end_s": 2}]
+    assert lyric_lines(whole)[0][2] == "Hello world"
+
+
+def test_analysis_labels_are_readable():
+    from suno_ext.analysis import summarize_analysis
+    s = summarize_analysis({"labels": [{"label": "vocal:singing", "probability": 0.991665},
+                                       {"label": "genre:electronic", "probability": 0.875449}]})
+    assert s["tags"] == "singing 99%, electronic 88%"

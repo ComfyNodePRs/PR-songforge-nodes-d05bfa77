@@ -58,6 +58,13 @@ def _get(d: dict[str, Any], *keys: str) -> Any:
     return None
 
 
+def _shape(d: Any) -> str:
+    """Keys and status of a reply, for the console (never the whole reply)."""
+    if not isinstance(d, dict):
+        return type(d).__name__
+    return "keys " + ", ".join(sorted(map(str, d))) + (f"; status {d.get('status')}" if "status" in d else "")
+
+
 def _fmt_s(t: float | None) -> str:
     if t is None:
         return "?"
@@ -95,9 +102,18 @@ def summarize_analysis(a: dict[str, Any]) -> dict[str, Any]:
     if isinstance(labels, dict):
         labels = ", ".join(f"{k}: {v if not isinstance(v, list) else '/'.join(map(str, v))}" for k, v in labels.items())
     elif isinstance(labels, list):
-        labels = ", ".join(map(str, labels))
+        labels = ", ".join(_label_text(x) for x in labels)
     return {"bpm": bpm or 0.0, "key": str(key), "meter": str(meter), "sections": "\n".join(lines),
             "beats": beats if isinstance(beats, list) else [], "tags": "; ".join(x for x in (terms, labels) if x)}
+
+
+def _label_text(x: Any) -> str:
+    """{'label': 'vocal:singing', 'probability': 0.99} -> 'singing 99%'."""
+    if not isinstance(x, dict):
+        return str(x)
+    name = str(x.get("label") or x.get("name") or x.get("tag") or "?").rsplit(":", 1)[-1].replace("_", " ")
+    p = _num(_get(x, "probability", "score", "confidence"))
+    return f"{name} {round(p * 100)}%" if p is not None and p <= 1 else (f"{name} {p:g}" if p is not None else name)
 
 
 class SunoAnalyze:
@@ -120,8 +136,12 @@ class SunoAnalyze:
         cid = pick_id(clip_id, song)
         print(f"[Suno] Analyze: {cid}")
         a = poll("audio-analysis", {"id": cid}, max_wait_seconds)
+        print(f"[Suno] Analyze: reply {_shape(a)}")
         if str(a.get("status", "")).lower() == "unavailable":
-            raise SunoError("Suno couldn't analyse this song.")
+            text = "Suno couldn't analyse this song, so the outputs are empty. The rest of the workflow ran."
+            print(f"[Suno] Analyze: {text}")
+            return {"ui": {"text": [text]},
+                    "result": (0.0, "", "", "", "", "[]", json.dumps(a, indent=2, ensure_ascii=False))}
         s = summarize_analysis(a)
         text = (f"{s['bpm']:.1f} BPM, key {s['key'] or '?'}, {s['meter'] or '?'}\n"
                 + (s["sections"] + "\n" if s["sections"] else "") + (s["tags"] or ""))
@@ -149,15 +169,23 @@ def word_times(w: dict[str, Any]) -> tuple[float | None, float | None]:
     return _num(_get(w, "start_s", "start", "start_time")), _num(_get(w, "end_s", "end", "end_time"))
 
 
+_SPACE_BEFORE_PUNCT = re.compile(r"\s+([,.!?;:)\]])")
+
+
 def lyric_lines(words: list[dict[str, Any]]) -> list[tuple[float, float, str]]:
     """Group aligned words into sung lines (start, end, text); bracket cues are dropped."""
     lines: list[tuple[float, float, str]] = []
     cur: list[str] = []
     start = end = None
+    # Suno sends sub-word tokens ('pi', 'cks ') whose own spaces mark the word ends. Only when no
+    # token carries a space are the tokens whole words that need a space between them.
+    spaced = any(str(w.get("word") or w.get("text") or "") != str(w.get("word") or w.get("text") or "").strip()
+                 for w in words)
 
     def flush():
         nonlocal cur, start, end
-        text = " ".join(" ".join(cur).split())
+        text = " ".join(("".join(cur) if spaced else " ".join(cur)).split())
+        text = _SPACE_BEFORE_PUNCT.sub(r"\1", text)
         if text and start is not None:
             lines.append((start, end if end is not None else start, text))
         cur, start, end = [], None, None
@@ -174,7 +202,7 @@ def lyric_lines(words: list[dict[str, Any]]) -> list[tuple[float, float, str]]:
             if start is None:
                 start = s
             end = e if e is not None else end
-            cur.append(piece.strip())
+            cur.append(piece if spaced else piece.strip())
     flush()
     return lines
 
@@ -231,9 +259,18 @@ class SunoLyricTiming:
         cid = pick_id(clip_id, song)
         print(f"[Suno] Lyric Timing: {cid}")
         res = poll("audio-lyrics-alignment", {"id": cid}, max_wait_seconds)
+        print(f"[Suno] Lyric Timing: reply {_shape(res)}")
         if str(res.get("status", "")).lower() == "unavailable":
-            raise SunoError("Suno has no word timings for this song (uploads often have none).")
+            # A final answer from Suno, not an error: instrumentals, sounds, uploads and songs Suno
+            # never aligned have no timings. Give empty outputs so the rest of the workflow runs.
+            text = ("Suno has no word timings for this song (an instrumental, a sound, an upload, or a song "
+                    "Suno never aligned). SRT and LRC are empty; the rest of the workflow ran. Opening the "
+                    "song's lyrics on suno.com, or trying again tomorrow, can make Suno align it.")
+            print(f"[Suno] Lyric Timing: {text}")
+            return {"ui": {"text": [text]}, "result": ("", "", "[]")}
         words = word_items(res)
+        if not words and res.get("status") == "complete":
+            print("[Suno] Lyric Timing: Suno says complete but sent no words (an instrumental?)")
         lines = lyric_lines(words)
         srt, lrc = to_srt(lines), to_lrc(lines, str(res.get("title") or ""))
         note = f"{len(words)} words, {len(lines)} lines" + ("" if words else " (instrumental?)")
