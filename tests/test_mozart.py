@@ -574,3 +574,52 @@ def test_instrument_loop_guard_blocks_long_loops(use):
     with pytest.raises(mc.MozartError, match="max_credits"):
         mz.MozartInstrumentLoop().run("pad", "64", 60, "C", "major", 1)
     assert r.real_posts("stems") == []
+
+
+MASTER_EST = {"dry_run": True, "job": None, "estimate": {"credits_required": 725, "balance": 3000,
+                                                         "balance_after": 2275}}
+
+
+def _master_routes(posted):
+    def master(kw):
+        if kw["json"].get("dry_run"):
+            return ok(MASTER_EST, 202)
+        posted.append(kw)
+        return ok({"job": job(kind="master", jid="ma1")}, 202)
+    return {("GET", "songs/s1"): ok({"id": "s1abcdefgh", "status": "ready", "title": "My Song"}),
+            ("POST", "songs/s1/master"): master,
+            ("POST", "songs/s1/download"): lambda kw: ok({"url": "https://cdn.example/s1.wav"}),
+            ("POST", "jobs/wait"): lambda kw: ok({"jobs": [job("succeeded", kind="master", jid="ma1",
+                                                               credits_charged=725)], "all_settled": True})}
+
+
+def test_master_dry_run_by_default_spends_nothing(use):
+    posted = []
+    use(_master_routes(posted))
+    out = mz.MozartMaster().run("s1", 1, "", 1, 600)
+    assert "costs 725 credits" in out["ui"]["text"][0] and posted == []
+    assert mz.MozartMaster.INPUT_TYPES()["optional"]["dry_run"][1]["default"] is True
+
+
+def test_master_needs_typed_price(use):
+    posted = []
+    use(_master_routes(posted))
+    for wrong in ("", "yes", "700"):
+        with pytest.raises(mc.MozartError, match="Type 725 into confirm"):
+            mz.MozartMaster().run("s1", 1, wrong, 1, 600, dry_run=False)
+    assert posted == []
+
+
+def test_master_keeps_unmastered_wav_then_masters(use, monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(mz, "fetch_bytes", lambda url: b"RIFFwav")
+    posted = []
+    r = use(_master_routes(posted))
+    out = mz.MozartMaster().run("s1", 1, " 725 ", 1, 600, dry_run=False)
+    assert out["result"][0] == "s1" and "725 credits" in out["result"][1]
+    saved = list((tmp_path / "output" / "mozart").glob("*unmastered*.wav"))
+    assert len(saved) == 1 and saved[0].read_bytes() == b"RIFFwav"
+    # The download happened before the master job was posted.
+    order = [p for m, p, kw in r.calls if m == "POST" and not kw["json"].get("dry_run")]
+    assert order[:2] == ["songs/s1/download", "songs/s1/master"]
+    assert posted[0]["headers"]["idempotency-key"] == mc.idempotency_key("songs/s1/master", {}, 1)
