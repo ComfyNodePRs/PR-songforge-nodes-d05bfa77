@@ -96,18 +96,18 @@ Work with songs you already have instead of paying for new ones.
 | **Suno Exclude Helper** | Pick a problem you hear (the track turns into trap, the lead is too theatrical, the song ends abruptly...) and get the guide's Exclude terms, the sounds to keep in Style, and a tip. Chain it onto your own Exclude and Style. |
 | **Suno Prompt Check** | Flags common problems before you spend credits: long cues that may get sung, words in parentheses, too many exclude terms, style/exclude conflicts and length limits. |
 
-Example workflows, in `examples/`. Sign in first.
+Example workflows, in `examples/suno/`. Sign in first.
 
 - `01-simple-song.json`: Generate (Simple), then Load Audio for both songs.
-- `02-custom-song-from-recipe.json`: Genre Recipe, Prompt Check, Generate (Custom) and Load Audio.
-- `03-custom-song-builders.json`: Lyrics Section chain and Style Builder, then Generate (Custom).
-- `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
+- `02-custom-recipe.json`: Genre Recipe, Prompt Check, Generate (Custom) and Load Audio.
+- `03-custom-builders.json`: Lyrics Section chain and Style Builder, then Generate (Custom).
+- `04-extend.json`: Generate, Extend, Full Song, then Load Audio.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
-- `10-library-song.json`: Library (your newest song), Song Info and Load Audio. Free.
-- `11-upload-and-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
-- `12-analyze-song.json`: Library, then Analyze, Lyric Timing and Listen on your newest song. Free.
-- `13-sounds-and-speech.json`: a drum loop and a radio intro, both with `dry_run` on.
-- `14-song-from-midi.json`: MIDI Upload from `input/my-melody.mid`, then Generate (Simple) plays it (`dry_run` on).
+- `06-library.json`: Library (your newest song), Song Info and Load Audio. Free.
+- `07-upload-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
+- `08-analyze.json`: Library, then Analyze, Lyric Timing and Listen on your newest song. Free.
+- `09-sounds-speech.json`: a drum loop and a radio intro, both with `dry_run` on.
+- `10-midi-song.json`: MIDI Upload from `input/my-melody.mid`, then Generate (Simple) plays it (`dry_run` on).
 
 ## MozartAI backend
 
@@ -149,15 +149,15 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 
 Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes.
 
-Example workflows:
+Example workflows, in `examples/mozart/`:
 
-- `06-mozart-song.json`: API Key and Account, then Generate and Load Audio for both songs.
-- `07-mozart-stems.json`: Generate, Stems (twoStem), then Load Stem for the vocals and the instrumental.
-- `08-mozart-lyrics-to-song.json`: Lyrics writes the words and title, Generate sings them, then Load Audio and the song's cover art.
-- `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
-- `15-mozart-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
-- `16-mozart-instrument-loop.json`: an 8-bar techno drum loop at 124 BPM in A minor, both takes loaded as wav. `dry_run` is on until you turn it off (33 credits).
-- `17-mozart-mcp-song.json`: Mozart Sign In (MCP), then MCP Generate with a female voice and the strength sliders, and MCP Load Audio for both songs. `dry_run` is on until you turn it off.
+- `01-song.json`: API Key and Account, then Generate and Load Audio for both songs.
+- `02-stems.json`: Generate, Stems (twoStem), then Load Stem for the vocals and the instrumental.
+- `03-lyrics-to-song.json`: Lyrics writes the words and title, Generate sings them, then Load Audio and the song's cover art.
+- `04-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
+- `05-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
+- `06-loop.json`: an 8-bar techno drum loop at 124 BPM in A minor, both takes loaded as wav. `dry_run` is on until you turn it off (33 credits).
+- `07-mcp-song.json`: Mozart Sign In (MCP), then MCP Generate with a female voice and the strength sliders, and MCP Load Audio for both songs. `dry_run` is on until you turn it off.
 
 ### Mozart through MCP (account sign-in, plan credits)
 
@@ -186,7 +186,7 @@ Mozart doesn't publish exact input schemas for its MCP tools, so the nodes read 
 | `needs a song from your Mozart library, not an uploaded file` | Stems, Load Audio, Song Info and Cover Art only work on library songs. | Cover, Edit Section and MIDI take uploads. |
 | `A cover of an uploaded file needs lyrics, or instrumental turned on` | Mozart can't reuse the words of an uploaded file. | Add lyrics, or turn on `instrumental`. |
 
-If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
+If you can't drag a workflow file onto the canvas, copy the `examples/suno` and `examples/mozart` folders into `ComfyUI/user/default/workflows/songforge-nodes`. They then show up as two folders in the Workflows panel (press W).
 
 ## Install (manual, for now)
 

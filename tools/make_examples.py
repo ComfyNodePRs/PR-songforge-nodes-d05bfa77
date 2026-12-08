@@ -49,10 +49,11 @@ class WF:
         d["inputs"][ii]["link"] = lid
 
     def dump(self, path):
-        data = {"id": str(uuid.uuid5(uuid.NAMESPACE_URL, path.name)), "revision": 0,
+        data = {"id": str(uuid.uuid5(uuid.NAMESPACE_URL, f"{path.parent.name}/{path.name}")), "revision": 0,
                 "last_node_id": len(self.nodes), "last_link_id": len(self.links),
                 "nodes": self.nodes, "links": self.links, "groups": [], "config": {},
                 "extra": {"ds": {"scale": 1, "offset": [0, 0]}}, "version": 0.4}
+        path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
@@ -64,7 +65,7 @@ def simple():
     b = w.node("SunoLoadAudio", (440, 280), {"song": 2}, (340, 220))
     w.link(gen, "clip_ids", a, "clip_id")
     w.link(gen, "clip_ids", b, "clip_id")
-    w.dump(ROOT / "examples" / "01-simple-song.json")
+    w.dump(ROOT / "examples" / "suno" / "01-simple-song.json")
 
 
 def custom():
@@ -80,7 +81,7 @@ def custom():
         w.link(rec, out, chk, out)
     w.link(gen, "clip_ids", a, "clip_id")
     w.link(gen, "clip_ids", b, "clip_id")
-    w.dump(ROOT / "examples" / "02-custom-song-from-recipe.json")
+    w.dump(ROOT / "examples" / "suno" / "02-custom-recipe.json")
 
 
 def builders():
@@ -108,7 +109,7 @@ def builders():
     w.link(s4, "lyrics", chk, "lyrics")
     w.link(st, "style", chk, "style")
     w.link(gen, "clip_ids", a, "clip_id")
-    w.dump(ROOT / "examples" / "03-custom-song-builders.json")
+    w.dump(ROOT / "examples" / "suno" / "03-custom-builders.json")
 
 
 def extend():
@@ -121,7 +122,7 @@ def extend():
     w.link(gen, "clip_ids", ext, "clip_id")
     w.link(ext, "clip_ids", full, "clip_id")
     w.link(full, "clip_id", a, "clip_id")
-    w.dump(ROOT / "examples" / "04-extend-to-full-song.json")
+    w.dump(ROOT / "examples" / "suno" / "04-extend.json")
 
 
 def stems():
@@ -138,7 +139,7 @@ def stems():
     w.link(st, "stems_json", pi, "stems_json")
     w.link(pv, "clip_id", a, "clip_id")
     w.link(pi, "clip_id", b, "clip_id")
-    w.dump(ROOT / "examples" / "05-stems.json")
+    w.dump(ROOT / "examples" / "suno" / "05-stems.json")
 
 
 def mozart_song():
@@ -154,7 +155,7 @@ def mozart_song():
     w.link(key, "has_key", gen, "has_key")
     w.link(gen, "song_ids", a, "song_id")
     w.link(gen, "song_ids", b, "song_id")
-    w.dump(ROOT / "examples" / "06-mozart-song.json")
+    w.dump(ROOT / "examples" / "mozart" / "01-song.json")
 
 
 def mozart_stems():
@@ -170,7 +171,7 @@ def mozart_stems():
     w.link(key, "has_key", st, "has_key")
     w.link(st, "stems_json", v, "stems_json")
     w.link(st, "stems_json", i, "stems_json")
-    w.dump(ROOT / "examples" / "07-mozart-stems.json")
+    w.dump(ROOT / "examples" / "mozart" / "02-stems.json")
 
 
 def library():
@@ -180,7 +181,7 @@ def library():
     a = w.node("SunoLoadAudio", (440, 260), {"song": 1}, (340, 220))
     w.link(lib, "clip_id", info, "clip_id")
     w.link(lib, "clip_id", a, "clip_id")
-    w.dump(ROOT / "examples" / "10-library-song.json")
+    w.dump(ROOT / "examples" / "suno" / "06-library.json")
 
 
 def upload_cover():
@@ -191,7 +192,7 @@ def upload_cover():
     a = w.node("SunoLoadAudio", (900, 0), {"song": 1}, (340, 220))
     w.link(up, "clip_id", cov, "clip_id")
     w.link(cov, "clip_ids", a, "clip_id")
-    w.dump(ROOT / "examples" / "11-upload-and-cover.json")
+    w.dump(ROOT / "examples" / "suno" / "07-upload-cover.json")
 
 
 def analyze():
@@ -202,7 +203,7 @@ def analyze():
     q = w.node("SunoListen", (440, 480), {"song": 1}, (360, 260))
     for n in (a, t, q):
         w.link(lib, "clip_id", n, "clip_id")
-    w.dump(ROOT / "examples" / "12-analyze-song.json")
+    w.dump(ROOT / "examples" / "suno" / "08-analyze.json")
 
 
 def more_audio():
@@ -215,7 +216,7 @@ def more_audio():
     b = w.node("SunoLoadAudio", (440, 340), {"song": 1}, (340, 220))
     w.link(snd, "clip_ids", a, "clip_id")
     w.link(sp, "clip_ids", b, "clip_id")
-    w.dump(ROOT / "examples" / "13-sounds-and-speech.json")
+    w.dump(ROOT / "examples" / "suno" / "09-sounds-speech.json")
 
 
 def midi_song():
@@ -226,7 +227,7 @@ def midi_song():
     a = w.node("SunoLoadAudio", (860, 0), {"song": 1}, (340, 220))
     w.link(up, "midi_upload_id", gen, "midi_upload_id")
     w.link(gen, "clip_ids", a, "clip_id")
-    w.dump(ROOT / "examples" / "14-song-from-midi.json")
+    w.dump(ROOT / "examples" / "suno" / "10-midi-song.json")
 
 
 def mozart_lyrics_song():
@@ -246,7 +247,7 @@ def mozart_lyrics_song():
     w.link(gen, "song_ids", art, "song_id")
     if prev:
         w.link(art, "image", prev, "images")
-    w.dump(ROOT / "examples" / "08-mozart-lyrics-to-song.json")
+    w.dump(ROOT / "examples" / "mozart" / "03-lyrics-to-song.json")
 
 
 def mozart_library():
@@ -260,7 +261,7 @@ def mozart_library():
     w.link(key, "has_key", lim, "has_key")
     w.link(lib, "song_id", info, "song_id")
     w.link(lib, "song_id", a, "song_id")
-    w.dump(ROOT / "examples" / "09-mozart-library.json")
+    w.dump(ROOT / "examples" / "mozart" / "04-library.json")
 
 
 def mozart_upload():
@@ -279,7 +280,7 @@ def mozart_upload():
     mid = w.node("MozartMidi", (440, 520), {"dry_run": True}, (340, 240))
     w.link(upm, "source_id", mid, "song_id")
     w.link(key, "has_key", mid, "has_key")
-    w.dump(ROOT / "examples" / "15-mozart-upload-cover-midi.json")
+    w.dump(ROOT / "examples" / "mozart" / "05-upload-cover-midi.json")
 
 
 def mozart_loop():
@@ -293,7 +294,7 @@ def mozart_loop():
     b = w.node("MozartLoadAudio", (460, 280), {"song": 2, "format": "wav"}, (340, 220))
     w.link(loop, "song_ids", a, "song_id")
     w.link(loop, "song_ids", b, "song_id")
-    w.dump(ROOT / "examples" / "16-mozart-instrument-loop.json")
+    w.dump(ROOT / "examples" / "mozart" / "06-loop.json")
 
 
 def mozart_mcp():
@@ -308,7 +309,7 @@ def mozart_mcp():
     b = w.node("MozartMCPLoadAudio", (460, 280), {"format": "mp3", "song": 2}, (340, 220))
     w.link(gen, "song_ids", a, "song_id")
     w.link(gen, "song_ids", b, "song_id")
-    w.dump(ROOT / "examples" / "17-mozart-mcp-song.json")
+    w.dump(ROOT / "examples" / "mozart" / "07-mcp-song.json")
 
 
 if __name__ == "__main__":

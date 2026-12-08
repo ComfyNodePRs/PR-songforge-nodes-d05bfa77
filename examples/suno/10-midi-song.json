@@ -1,140 +1,82 @@
 {
-  "id": "c69887ad-9747-5959-a07c-33f776e2ae2a",
+  "id": "d8272a34-0501-57b5-a3ff-d1b006b49550",
   "revision": 0,
   "last_node_id": 3,
   "last_link_id": 2,
   "nodes": [
     {
       "id": 1,
-      "type": "SunoUploadAudio",
+      "type": "SunoMIDIUpload",
       "pos": [
         0,
         0
       ],
       "size": [
-        380,
-        220
+        360,
+        120
       ],
       "flags": {},
       "order": 0,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "title",
-          "name": "title",
+          "localized_name": "midi_path",
+          "name": "midi_path",
           "type": "STRING",
           "link": null,
           "widget": {
-            "name": "title"
-          }
-        },
-        {
-          "localized_name": "format",
-          "name": "format",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "format"
-          }
-        },
-        {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
-          "link": null,
-          "widget": {
-            "name": "audio"
-          }
-        },
-        {
-          "localized_name": "file_path",
-          "name": "file_path",
-          "type": "STRING",
-          "link": null,
-          "widget": {
-            "name": "file_path"
-          }
-        },
-        {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "max_wait_seconds"
+            "name": "midi_path"
           }
         }
       ],
       "outputs": [
         {
-          "localized_name": "clip_id",
-          "name": "clip_id",
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
           "type": "STRING",
           "links": [
             1
           ]
-        },
-        {
-          "localized_name": "title",
-          "name": "title",
-          "type": "STRING",
-          "links": null
-        },
-        {
-          "localized_name": "raw_json",
-          "name": "raw_json",
-          "type": "STRING",
-          "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoUploadAudio"
+        "Node name for S&R": "SunoMIDIUpload"
       },
       "widgets_values": [
-        "My demo",
-        "mp3",
-        "",
-        "my-demo.mp3",
-        600
+        "my-melody.mid"
       ]
     },
     {
       "id": 2,
-      "type": "SunoCover",
+      "type": "SunoGenerateSimple",
       "pos": [
-        440,
+        420,
         0
       ],
       "size": [
-        400,
-        560
+        380,
+        420
       ],
       "flags": {},
       "order": 1,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "clip_id",
-          "name": "clip_id",
+          "localized_name": "description",
+          "name": "description",
           "type": "STRING",
-          "link": 1
-        },
-        {
-          "localized_name": "song",
-          "name": "song",
-          "type": "INT",
           "link": null,
           "widget": {
-            "name": "song"
+            "name": "description"
           }
         },
         {
-          "localized_name": "style",
-          "name": "style",
-          "type": "STRING",
+          "localized_name": "instrumental",
+          "name": "instrumental",
+          "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "style"
+            "name": "instrumental"
           }
         },
         {
@@ -144,33 +86,6 @@
           "link": null,
           "widget": {
             "name": "run_number"
-          }
-        },
-        {
-          "localized_name": "lyrics",
-          "name": "lyrics",
-          "type": "STRING",
-          "link": null,
-          "widget": {
-            "name": "lyrics"
-          }
-        },
-        {
-          "localized_name": "title",
-          "name": "title",
-          "type": "STRING",
-          "link": null,
-          "widget": {
-            "name": "title"
-          }
-        },
-        {
-          "localized_name": "exclude",
-          "name": "exclude",
-          "type": "STRING",
-          "link": null,
-          "widget": {
-            "name": "exclude"
           }
         },
         {
@@ -192,30 +107,12 @@
           }
         },
         {
-          "localized_name": "audio_influence",
-          "name": "audio_influence",
-          "type": "FLOAT",
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
           "link": null,
           "widget": {
-            "name": "audio_influence"
-          }
-        },
-        {
-          "localized_name": "style_influence",
-          "name": "style_influence",
-          "type": "FLOAT",
-          "link": null,
-          "widget": {
-            "name": "style_influence"
-          }
-        },
-        {
-          "localized_name": "weirdness",
-          "name": "weirdness",
-          "type": "FLOAT",
-          "link": null,
-          "widget": {
-            "name": "weirdness"
+            "name": "title"
           }
         },
         {
@@ -228,12 +125,21 @@
           }
         },
         {
-          "localized_name": "variety",
-          "name": "variety",
-          "type": "INT",
+          "localized_name": "duration_strict",
+          "name": "duration_strict",
+          "type": "COMBO",
           "link": null,
           "widget": {
-            "name": "variety"
+            "name": "duration_strict"
+          }
+        },
+        {
+          "localized_name": "duration_guidance",
+          "name": "duration_guidance",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_guidance"
           }
         },
         {
@@ -243,15 +149,6 @@
           "link": null,
           "widget": {
             "name": "dry_run"
-          }
-        },
-        {
-          "localized_name": "max_mode",
-          "name": "max_mode",
-          "type": "BOOLEAN",
-          "link": null,
-          "widget": {
-            "name": "max_mode"
           }
         },
         {
@@ -265,6 +162,12 @@
           "name": "custom_model_id",
           "type": "STRING",
           "link": null
+        },
+        {
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
+          "type": "STRING",
+          "link": 1
         }
       ],
       "outputs": [
@@ -296,32 +199,27 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "SunoCover"
+        "Node name for S&R": "SunoGenerateSimple"
       },
       "widgets_values": [
-        1,
-        "acoustic folk, warm upright bass, brushed snare",
+        "A synthwave track that plays my melody",
+        false,
         1,
         "fixed",
         "",
-        "",
-        "",
-        "",
         0,
-        -1.0,
-        -1.0,
-        -1.0,
         "",
-        -1,
-        true,
-        false
+        "",
+        "auto",
+        "auto",
+        true
       ]
     },
     {
       "id": 3,
       "type": "SunoLoadAudio",
       "pos": [
-        900,
+        860,
         0
       ],
       "size": [
@@ -406,7 +304,7 @@
       1,
       0,
       2,
-      0,
+      12,
       "STRING"
     ],
     [

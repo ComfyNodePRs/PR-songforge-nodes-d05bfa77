@@ -7,7 +7,12 @@ import pytest
 
 from suno_ext.nodes import NODE_CLASS_MAPPINGS as M
 
-EXAMPLES = sorted((Path(__file__).parent.parent / "examples").glob("*.json"))
+EXAMPLES = sorted((Path(__file__).parent.parent / "examples").glob("*/*.json"))
+
+
+def test_examples_found():
+    assert len(EXAMPLES) >= 17
+    assert not list((Path(__file__).parent.parent / "examples").glob("*.json")), "examples go in suno/ or mozart/"
 
 
 def widget_specs(cls):
@@ -23,7 +28,7 @@ def widget_specs(cls):
     return out
 
 
-@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.name)
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_example_matches_nodes(path):
     wf = json.loads(path.read_text(encoding="utf-8"))
     nodes = {n["id"]: n for n in wf["nodes"]}

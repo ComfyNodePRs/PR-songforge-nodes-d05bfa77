@@ -1,19 +1,19 @@
 {
-  "id": "7691f189-50a8-5d31-a9f5-a8bc0be299ee",
+  "id": "a8640d04-e6fa-59d1-875b-6682bed435ff",
   "revision": 0,
-  "last_node_id": 4,
-  "last_link_id": 3,
+  "last_node_id": 5,
+  "last_link_id": 5,
   "nodes": [
     {
       "id": 1,
-      "type": "MozartMCPSignIn",
+      "type": "MozartApiKey",
       "pos": [
         0,
         0
       ],
       "size": [
         340,
-        200
+        160
       ],
       "flags": {},
       "order": 0,
@@ -29,69 +29,50 @@
           }
         },
         {
-          "localized_name": "open_browser",
-          "name": "open_browser",
-          "type": "BOOLEAN",
-          "link": null,
-          "widget": {
-            "name": "open_browser"
-          }
-        },
-        {
-          "localized_name": "timeout_seconds",
-          "name": "timeout_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "timeout_seconds"
-          }
-        },
-        {
-          "localized_name": "pasted_callback_url",
-          "name": "pasted_callback_url",
+          "localized_name": "api_key",
+          "name": "api_key",
           "type": "STRING",
           "link": null,
           "widget": {
-            "name": "pasted_callback_url"
+            "name": "api_key"
           }
         }
       ],
       "outputs": [
         {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "links": [
+            1,
+            3
+          ]
+        },
+        {
           "localized_name": "status",
           "name": "status",
           "type": "STRING",
           "links": null
-        },
-        {
-          "localized_name": "signed_in",
-          "name": "signed_in",
-          "type": "BOOLEAN",
-          "links": [
-            1
-          ]
         }
       ],
       "properties": {
-        "Node name for S&R": "MozartMCPSignIn"
+        "Node name for S&R": "MozartApiKey"
       },
       "widgets_values": [
-        "sign in",
-        true,
-        180,
+        "save pasted key",
         ""
       ]
     },
     {
       "id": 2,
-      "type": "MozartMCPGenerate",
+      "type": "MozartGenerate",
       "pos": [
         0,
-        260
+        220
       ],
       "size": [
         400,
-        520
+        460
       ],
       "flags": {},
       "order": 1,
@@ -143,39 +124,30 @@
           }
         },
         {
-          "localized_name": "vocal_gender",
-          "name": "vocal_gender",
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
           "type": "COMBO",
           "link": null,
           "widget": {
-            "name": "vocal_gender"
+            "name": "model"
           }
         },
         {
-          "localized_name": "prompt_strength",
-          "name": "prompt_strength",
-          "type": "FLOAT",
+          "localized_name": "project_id",
+          "name": "project_id",
+          "type": "STRING",
           "link": null,
           "widget": {
-            "name": "prompt_strength"
-          }
-        },
-        {
-          "localized_name": "lyrics_strength",
-          "name": "lyrics_strength",
-          "type": "FLOAT",
-          "link": null,
-          "widget": {
-            "name": "lyrics_strength"
-          }
-        },
-        {
-          "localized_name": "creative_variation",
-          "name": "creative_variation",
-          "type": "FLOAT",
-          "link": null,
-          "widget": {
-            "name": "creative_variation"
+            "name": "project_id"
           }
         },
         {
@@ -188,27 +160,18 @@
           }
         },
         {
-          "localized_name": "max_wait_seconds",
-          "name": "max_wait_seconds",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "max_wait_seconds"
-          }
-        },
-        {
-          "localized_name": "signed_in",
-          "name": "signed_in",
+          "localized_name": "has_key",
+          "name": "has_key",
           "type": "BOOLEAN",
           "link": 1
         },
         {
-          "localized_name": "model",
-          "name": "model",
-          "type": "COMBO",
+          "localized_name": "max_credits",
+          "name": "max_credits",
+          "type": "INT",
           "link": null,
           "widget": {
-            "name": "model"
+            "name": "max_credits"
           }
         }
       ],
@@ -218,8 +181,7 @@
           "name": "song_ids",
           "type": "STRING",
           "links": [
-            2,
-            3
+            2
           ]
         },
         {
@@ -248,34 +210,32 @@
         }
       ],
       "properties": {
-        "Node name for S&R": "MozartMCPGenerate"
+        "Node name for S&R": "MozartGenerate"
       },
       "widgets_values": [
-        "Warm indie folk song about a long train ride, acoustic guitar, soft harmonies",
+        "An indie pop song with a clear female lead vocal singing about summer nights, acoustic guitar, light drums",
         false,
         1,
         "fixed",
         "",
         "",
-        "female",
-        0.7,
-        -1.0,
-        0.3,
-        true,
-        600,
-        "hans-2"
+        0,
+        "hans-2",
+        "",
+        false,
+        0
       ]
     },
     {
       "id": 3,
-      "type": "MozartMCPLoadAudio",
+      "type": "MozartStems",
       "pos": [
         460,
         0
       ],
       "size": [
-        340,
-        220
+        360,
+        240
       ],
       "flags": {},
       "order": 2,
@@ -288,15 +248,6 @@
           "link": 2
         },
         {
-          "localized_name": "format",
-          "name": "format",
-          "type": "COMBO",
-          "link": null,
-          "widget": {
-            "name": "format"
-          }
-        },
-        {
           "localized_name": "song",
           "name": "song",
           "type": "INT",
@@ -306,75 +257,121 @@
           }
         },
         {
-          "localized_name": "save_file",
-          "name": "save_file",
+          "localized_name": "mode",
+          "name": "mode",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "mode"
+          }
+        },
+        {
+          "localized_name": "run_number",
+          "name": "run_number",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "run_number"
+          }
+        },
+        {
+          "localized_name": "max_wait_seconds",
+          "name": "max_wait_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_wait_seconds"
+          }
+        },
+        {
+          "localized_name": "dry_run",
+          "name": "dry_run",
           "type": "BOOLEAN",
           "link": null,
           "widget": {
-            "name": "save_file"
+            "name": "dry_run"
+          }
+        },
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "link": 3
+        },
+        {
+          "localized_name": "max_credits",
+          "name": "max_credits",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_credits"
           }
         }
       ],
       "outputs": [
         {
-          "localized_name": "audio",
-          "name": "audio",
-          "type": "AUDIO",
+          "localized_name": "stems_json",
+          "name": "stems_json",
+          "type": "STRING",
+          "links": [
+            4,
+            5
+          ]
+        },
+        {
+          "localized_name": "labels",
+          "name": "labels",
+          "type": "STRING",
           "links": null
         },
         {
-          "localized_name": "song_id",
-          "name": "song_id",
+          "localized_name": "summary",
+          "name": "summary",
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "MozartMCPLoadAudio"
+        "Node name for S&R": "MozartStems"
       },
       "widgets_values": [
-        "mp3",
         1,
-        true
+        "twoStem",
+        1,
+        "fixed",
+        600,
+        false,
+        100
       ]
     },
     {
       "id": 4,
-      "type": "MozartMCPLoadAudio",
+      "type": "MozartLoadStem",
       "pos": [
-        460,
-        280
+        880,
+        0
       ],
       "size": [
-        340,
-        220
+        320,
+        160
       ],
       "flags": {},
       "order": 3,
       "mode": 0,
       "inputs": [
         {
-          "localized_name": "song_id",
-          "name": "song_id",
+          "localized_name": "stems_json",
+          "name": "stems_json",
           "type": "STRING",
-          "link": 3
+          "link": 4
         },
         {
-          "localized_name": "format",
-          "name": "format",
-          "type": "COMBO",
+          "localized_name": "label",
+          "name": "label",
+          "type": "STRING",
           "link": null,
           "widget": {
-            "name": "format"
-          }
-        },
-        {
-          "localized_name": "song",
-          "name": "song",
-          "type": "INT",
-          "link": null,
-          "widget": {
-            "name": "song"
+            "name": "label"
           }
         },
         {
@@ -384,6 +381,15 @@
           "link": null,
           "widget": {
             "name": "save_file"
+          }
+        },
+        {
+          "localized_name": "if_missing",
+          "name": "if_missing",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "if_missing"
           }
         }
       ],
@@ -395,19 +401,91 @@
           "links": null
         },
         {
-          "localized_name": "song_id",
-          "name": "song_id",
+          "localized_name": "label",
+          "name": "label",
           "type": "STRING",
           "links": null
         }
       ],
       "properties": {
-        "Node name for S&R": "MozartMCPLoadAudio"
+        "Node name for S&R": "MozartLoadStem"
       },
       "widgets_values": [
-        "mp3",
-        2,
-        true
+        "vocals",
+        true,
+        "skip"
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MozartLoadStem",
+      "pos": [
+        880,
+        220
+      ],
+      "size": [
+        320,
+        160
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "stems_json",
+          "name": "stems_json",
+          "type": "STRING",
+          "link": 5
+        },
+        {
+          "localized_name": "label",
+          "name": "label",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "label"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
+        },
+        {
+          "localized_name": "if_missing",
+          "name": "if_missing",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "if_missing"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "localized_name": "label",
+          "name": "label",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartLoadStem"
+      },
+      "widgets_values": [
+        "instrumental",
+        true,
+        "skip"
       ]
     }
   ],
@@ -415,9 +493,9 @@
     [
       1,
       1,
-      1,
+      0,
       2,
-      11,
+      9,
       "BOOLEAN"
     ],
     [
@@ -430,9 +508,25 @@
     ],
     [
       3,
-      2,
+      1,
+      0,
+      3,
+      6,
+      "BOOLEAN"
+    ],
+    [
+      4,
+      3,
       0,
       4,
+      0,
+      "STRING"
+    ],
+    [
+      5,
+      3,
+      0,
+      5,
       0,
       "STRING"
     ]
