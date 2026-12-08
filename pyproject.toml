@@ -1,12 +1,14 @@
 [project]
-name = "comfyui-suno-extension"
-version = "0.1.0"
+# Registry rule: the name must not contain "ComfyUI", and it can never be changed after the first publish.
+name = "suno-mcp-extension"
+version = "0.2.0"
 description = "ComfyUI nodes for Suno music generation through Suno's official MCP server (OAuth sign-in with your own Suno account)."
 license = { file = "LICENSE" }
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["requests>=2.31,<3"]
 classifiers = ["Operating System :: OS Independent"]
+keywords = ["suno", "music", "audio", "song", "mcp", "lyrics"]
 
 [project.urls]
 Repository = "https://github.com/KennethEhmsen/ComfyUI_Suno_Extension"

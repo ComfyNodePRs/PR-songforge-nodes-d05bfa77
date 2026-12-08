@@ -2,7 +2,7 @@
 
 ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
 
-> Status: **step 3 of 4**. Sign-in, account check, Simple and Custom song generation into ComfyUI audio, and lyrics/style helper nodes.
+> Status: **step 4 of 4**, apart from the Ace Data Cloud backend (postponed). Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover and stems.
 
 ## Nodes
 
@@ -15,6 +15,18 @@ ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.
 | **Suno Generate (Custom)** | Your own lyrics, style, title and exclude. Optional vocal gender, weirdness, style influence and variety (these need Suno's advanced controls on your plan). | **Yes**, 2 songs per run |
 | **Suno Wait** | Waits until the songs are playable or complete, and shows their status and links. | No |
 | **Suno Load Audio** | Waits for a song, loads it as ComfyUI `AUDIO`, saves it to `output/suno/<title>_<run>-<song>` and shows a player. `song` picks song 1 or 2 of a run. Uses the free stream file when Suno offers one. | No (asks before using a download credit) |
+
+### Edit nodes
+
+These nodes take the `clip_ids` from a Generate node, with `song` picking which one. Their `run_number` is **fixed** by default, so running the workflow again replays the result instead of paying twice.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Extend** | Continues a song from `continue_at` seconds (0 = from the end), with optional new lyrics and style. The result is only the new part. | **Yes** |
+| **Suno Full Song (join)** | Joins an extension and everything before it into one track. | No |
+| **Suno Cover** | Re-makes a song in a new style. Suno doesn't carry the lyrics over, so pass them in to keep vocals. | **Yes** |
+| **Suno Stems** | Splits a song into stems, in two takes. `two` gives vocals and instrumental; `twelve` gives 12 parts. | **Yes**: 10 credits (two) or 50 (twelve) |
+| **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. | No |
 
 ### Prompt helpers (from the Suno lyrics/styles reference guide)
 
@@ -30,6 +42,10 @@ Example workflows, in `examples/`. Sign in first.
 - `01-simple-song.json`: Generate (Simple), then Load Audio for both songs.
 - `02-custom-song-from-recipe.json`: Genre Recipe, Prompt Check, Generate (Custom) and Load Audio.
 - `03-custom-song-builders.json`: Lyrics Section chain and Style Builder, then Generate (Custom).
+- `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
+- `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
+
+If you can't drag a workflow file onto the canvas, copy it into `ComfyUI/user/default/workflows`. It then shows up in the Workflows panel (press W).
 
 ## Install (manual, for now)
 
@@ -63,6 +79,10 @@ Tokens are stored in `ComfyUI/user/suno/credentials.json`. Treat that file like 
 
 ComfyUI must run on the same computer as the browser you sign in with, because the callback goes to `localhost`.
 
+## Publishing
+
+See [PUBLISHING.md](PUBLISHING.md) for the Comfy Registry and ComfyUI Manager.
+
 ## Development
 
 ```bash
@@ -74,5 +94,5 @@ python -m pytest -q
 
 1. Foundation: MCP client, OAuth sign-in and an account node.
 2. Simple-mode generation, wait/retrieve, and load audio into ComfyUI `AUDIO`.
-3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide. *(this release)*
-4. An Ace Data Cloud backend option, extend/cover/stems nodes, and Comfy Registry and Manager publishing.
+3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide.
+4. Extend, cover and stems nodes, and Comfy Registry publishing. *(this release)* The Ace Data Cloud backend option comes later.
