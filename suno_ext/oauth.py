@@ -195,7 +195,9 @@ def exchange_code(code: str, verifier: str, client_id: str, port: int,
         "code_verifier": verifier,
         "resource": MCP_URL,
     }, session)
-    return _store_tokens(body)
+    tokens = _store_tokens(body)
+    storage.remove("pending_login")  # the PKCE verifier is no longer needed
+    return tokens
 
 
 def refresh(session: requests.Session | None = None) -> dict[str, Any]:
@@ -294,8 +296,13 @@ def _make_handler(attempt: LoginAttempt) -> type[BaseHTTPRequestHandler]:
             qs = {k: v[0] for k, v in parse_qs(parsed.query).items()}
             ok = False
             if qs.get("state") != attempt.state:
-                attempt.error = "state mismatch"
-            elif "error" in qs:
+                # Not our login (an old tab, or another page): answer, but keep waiting for ours.
+                self.send_response(400)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.end_headers()
+                self.wfile.write(_FAIL_HTML)
+                return
+            if "error" in qs:
                 attempt.error = qs.get("error_description") or qs["error"]
             elif qs.get("code"):
                 attempt.code = qs["code"]
@@ -378,8 +385,4 @@ def finish_with_pasted(value: str, session: requests.Session | None = None) -> d
             raise AuthError("That address belongs to an older sign-in attempt. Run 'sign in' again.")
     if not code:
         raise AuthError("No code found in what was pasted.")
-    tokens = exchange_code(code, pending["verifier"], pending["client_id"], pending["port"], session)
-    data = storage.load()
-    data.pop("pending_login", None)
-    storage.save(data)
-    return tokens
+    return exchange_code(code, pending["verifier"], pending["client_id"], pending["port"], session)

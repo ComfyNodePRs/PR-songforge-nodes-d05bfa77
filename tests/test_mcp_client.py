@@ -201,3 +201,85 @@ def test_not_ready_is_retried_with_same_arguments():
     with pytest.raises(NotReady, match="still finishing"):
         c.call_tool("audio-stems-create", args, max_not_ready_wait=5)
     assert sum(slept) == 5
+
+
+def _scripted_call(srv, name, replies, sent):
+    """Make srv answer tools/call for `name` from `replies` (dicts, or FakeResponses sent as-is)."""
+    orig = srv.post
+
+    def post(url, json=None, headers=None, timeout=None):
+        if json["method"] == "tools/call":
+            sent.append(json["params"]["arguments"])
+            r = replies.pop(0)
+            if isinstance(r, Exception):
+                raise r
+            if isinstance(r, FakeResponse):
+                return r
+            srv.tools[name] = r
+        return orig(url, json=json, headers=headers, timeout=timeout)
+    srv.post = post
+
+
+def test_timeout_and_5xx_retried_with_same_key():
+    import requests
+    srv = ScriptedServer()
+    ok = {"content": [{"type": "text", "text": '{"clip_ids":["a","b"]}'}]}
+    sent = []
+    _scripted_call(srv, "audio-create", [requests.ReadTimeout(), FakeResponse(502, {}), ok], sent)
+    c, _ = make(srv)
+    slept = []
+    c._sleep = slept.append
+    args = {"description": "x", "idempotency_key": "k1"}
+    assert c.call_tool("audio-create", args)["clip_ids"] == ["a", "b"]
+    assert sent == [args] * 3 and slept == [2.0, 5.0]
+
+
+def test_paid_call_without_key_is_not_repeated():
+    import requests
+    from suno_ext.mcp_client import Transient
+    srv = ScriptedServer()
+    sent = []
+    _scripted_call(srv, "audio-download", [requests.ReadTimeout()], sent)
+    c, _ = make(srv)
+    c._sleep = lambda s: None
+    with pytest.raises(Transient):
+        c.call_tool("audio-download", {"id": "x", "confirm": True})
+    assert len(sent) == 1
+
+
+def test_gives_up_with_replay_hint():
+    from suno_ext.mcp_client import Transient
+    srv = ScriptedServer()
+    sent = []
+    _scripted_call(srv, "audio-create", [FakeResponse(503, {})] * 4, sent)
+    c, _ = make(srv)
+    c._sleep = lambda s: None
+    with pytest.raises(Transient, match="same inputs and run_number"):
+        c.call_tool("audio-create", {"description": "x", "idempotency_key": "k1"})
+    assert len(sent) == 4
+
+
+def test_http_429_is_rate_limited():
+    srv = ScriptedServer()
+    ok = {"content": [{"type": "text", "text": '{"url":"https://x/a.mp3"}'}]}
+    sent = []
+    _scripted_call(srv, "audio-retrieve", [FakeResponse(429, {}, {"Retry-After": "3"}), ok], sent)
+    c, _ = make(srv)
+    slept = []
+    c._sleep = slept.append
+    assert c.call_tool("audio-retrieve", {"id": "x"})["url"] == "https://x/a.mp3"
+    assert slept == [3.0]
+
+
+def test_refusal_reasons_become_plain_messages():
+    srv = ScriptedServer()
+    srv.tools["audio-midi"] = {"isError": True, "content": [{"type": "text", "text":
+        '{"error":"Studio is on Premier","code":"feature_not_on_plan","reason":"plan_required"}'}]}
+    srv.tools["audio-create"] = {"isError": True, "content": [{"type": "text", "text":
+        '{"error":"out of credits","code":"insufficient_credits","reason":"quota_exhausted"}'}]}
+    c, _ = make(srv)
+    with pytest.raises(ToolError, match="higher plan") as e:
+        c.call_tool("audio-midi", {"id": "x"})
+    assert e.value.reason == "plan_required"
+    with pytest.raises(ToolError, match="Not enough Suno credits"):
+        c.call_tool("audio-create", {"idempotency_key": "k"})

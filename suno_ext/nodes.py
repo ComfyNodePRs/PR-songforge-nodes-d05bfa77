@@ -125,6 +125,9 @@ class SunoAccount:
             except MCPError as exc:
                 out[tool] = {"error": str(exc)}
         summary = summarize_account(out)
+        if isinstance(out.get("account-usage"), dict) and "error" not in out["account-usage"]:
+            from .generate import remember_models
+            remember_models(out["account-usage"])
         raw = json.dumps(out, indent=2, ensure_ascii=False)
         return {"ui": {"text": [summary]}, "result": (summary, raw)}
 
@@ -161,7 +164,7 @@ def summarize_account(out: dict[str, Any]) -> str:
     else:
         credits = _find(usage, "credits_left", "credits", "total_credits_left", "remaining_credits")
         plan = _find(usage, "plan", "plan_name", "subscription", "tier")
-        models = _find(usage, "models", "available_models", "model_labels")
+        models = _find(usage, "allowed_models", "models", "available_models", "model_labels")
         if isinstance(plan, dict):
             plan = _find(plan, "name", "id", "tier") or plan
         lines.append(f"Credits: {credits if credits is not None else 'unknown'}")
@@ -274,6 +277,21 @@ from .remix import NODE_CLASS_MAPPINGS as _REMIX_NODES, NODE_DISPLAY_NAME_MAPPIN
 
 NODE_CLASS_MAPPINGS.update(_REMIX_NODES)
 NODE_DISPLAY_NAME_MAPPINGS.update(_REMIX_NAMES)
+
+from .library import NODE_CLASS_MAPPINGS as _LIB_NODES, NODE_DISPLAY_NAME_MAPPINGS as _LIB_NAMES  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(_LIB_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_LIB_NAMES)
+
+from .analysis import NODE_CLASS_MAPPINGS as _AN_NODES, NODE_DISPLAY_NAME_MAPPINGS as _AN_NAMES  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(_AN_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_AN_NAMES)
+
+from .extras import NODE_CLASS_MAPPINGS as _EX_NODES, NODE_DISPLAY_NAME_MAPPINGS as _EX_NAMES  # noqa: E402
+
+NODE_CLASS_MAPPINGS.update(_EX_NODES)
+NODE_DISPLAY_NAME_MAPPINGS.update(_EX_NAMES)
 
 from .mozart import NODE_CLASS_MAPPINGS as _MOZART_NODES, NODE_DISPLAY_NAME_MAPPINGS as _MOZART_NAMES  # noqa: E402
 

@@ -173,6 +173,62 @@ def mozart_stems():
     w.dump(ROOT / "examples" / "07-mozart-stems.json")
 
 
+def library():
+    w = WF()
+    lib = w.node("SunoLibrary", (0, 0), {"source": "my songs", "limit": 10, "pick": 1}, (380, 360))
+    info = w.node("SunoSongInfo", (440, 0), {"song": 1}, (340, 200))
+    a = w.node("SunoLoadAudio", (440, 260), {"song": 1}, (340, 220))
+    w.link(lib, "clip_id", info, "clip_id")
+    w.link(lib, "clip_id", a, "clip_id")
+    w.dump(ROOT / "examples" / "10-library-song.json")
+
+
+def upload_cover():
+    w = WF()
+    up = w.node("SunoUploadAudio", (0, 0), {"title": "My demo", "file_path": "my-demo.mp3"}, (380, 220))
+    cov = w.node("SunoCover", (440, 0), {"song": 1, "style": "acoustic folk, warm upright bass, brushed snare",
+                                         "dry_run": True}, (400, 560))
+    a = w.node("SunoLoadAudio", (900, 0), {"song": 1}, (340, 220))
+    w.link(up, "clip_id", cov, "clip_id")
+    w.link(cov, "clip_ids", a, "clip_id")
+    w.dump(ROOT / "examples" / "11-upload-and-cover.json")
+
+
+def analyze():
+    w = WF()
+    lib = w.node("SunoLibrary", (0, 0), {"source": "my songs", "limit": 5, "pick": 1}, (380, 360))
+    a = w.node("SunoAnalyze", (440, 0), {"song": 1}, (360, 200))
+    t = w.node("SunoLyricTiming", (440, 240), {"song": 1}, (360, 200))
+    q = w.node("SunoListen", (440, 480), {"song": 1}, (360, 260))
+    for n in (a, t, q):
+        w.link(lib, "clip_id", n, "clip_id")
+    w.dump(ROOT / "examples" / "12-analyze-song.json")
+
+
+def more_audio():
+    w = WF()
+    snd = w.node("SunoSounds", (0, 0), {"description": "dusty boom bap drum loop", "loop": True, "tempo": 90,
+                                        "dry_run": True}, (380, 300))
+    sp = w.node("SunoSpeech", (0, 340), {"text": "Welcome to the late show. Here are three new songs.",
+                                         "style": "calm late-night radio host", "dry_run": True}, (380, 460))
+    a = w.node("SunoLoadAudio", (440, 0), {"song": 1}, (340, 220))
+    b = w.node("SunoLoadAudio", (440, 340), {"song": 1}, (340, 220))
+    w.link(snd, "clip_ids", a, "clip_id")
+    w.link(sp, "clip_ids", b, "clip_id")
+    w.dump(ROOT / "examples" / "13-sounds-and-speech.json")
+
+
+def midi_song():
+    w = WF()
+    up = w.node("SunoMIDIUpload", (0, 0), {"midi_path": "my-melody.mid"}, (360, 120))
+    gen = w.node("SunoGenerateSimple", (420, 0), {"description": "A synthwave track that plays my melody",
+                                                  "dry_run": True}, (380, 420))
+    a = w.node("SunoLoadAudio", (860, 0), {"song": 1}, (340, 220))
+    w.link(up, "midi_upload_id", gen, "midi_upload_id")
+    w.link(gen, "clip_ids", a, "clip_id")
+    w.dump(ROOT / "examples" / "14-song-from-midi.json")
+
+
 def mozart_lyrics_song():
     w = WF()
     key = w.node("MozartApiKey", (0, 0), {}, (340, 160))
@@ -248,6 +304,11 @@ if __name__ == "__main__":
     stems()
     mozart_song()
     mozart_stems()
+    library()
+    upload_cover()
+    analyze()
+    more_audio()
+    midi_song()
     mozart_lyrics_song()
     mozart_library()
     mozart_upload()

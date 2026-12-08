@@ -136,7 +136,7 @@
       "widgets_values": [
         "A hopeful song about the first warm day of spring",
         1,
-        "increment",
+        "fixed",
         ""
       ]
     },
@@ -294,7 +294,7 @@
         "Bright indie folk, acoustic guitar, hand claps, warm female vocal",
         false,
         1,
-        "increment",
+        "fixed",
         "",
         "",
         0,

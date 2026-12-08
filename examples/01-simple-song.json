@@ -81,6 +81,51 @@
           "widget": {
             "name": "workspace_id"
           }
+        },
+        {
+          "localized_name": "duration_strict",
+          "name": "duration_strict",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_strict"
+          }
+        },
+        {
+          "localized_name": "duration_guidance",
+          "name": "duration_guidance",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "duration_guidance"
+          }
+        },
+        {
+          "localized_name": "dry_run",
+          "name": "dry_run",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "dry_run"
+          }
+        },
+        {
+          "localized_name": "voice_id",
+          "name": "voice_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "custom_model_id",
+          "name": "custom_model_id",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "midi_upload_id",
+          "name": "midi_upload_id",
+          "type": "STRING",
+          "link": null
         }
       ],
       "outputs": [
@@ -119,11 +164,14 @@
         "An upbeat synthwave song about driving through a neon city at night",
         false,
         1,
-        "increment",
+        "fixed",
         "",
         0,
         "",
-        ""
+        "",
+        "auto",
+        "auto",
+        false
       ]
     },
     {
