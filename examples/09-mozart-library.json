@@ -1,0 +1,440 @@
+{
+  "id": "c797d0cc-c772-57ae-8adf-e7235bd487c8",
+  "revision": 0,
+  "last_node_id": 5,
+  "last_link_id": 4,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "MozartApiKey",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        340,
+        160
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "action",
+          "name": "action",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "action"
+          }
+        },
+        {
+          "localized_name": "api_key",
+          "name": "api_key",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "api_key"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "links": [
+            1,
+            2
+          ]
+        },
+        {
+          "localized_name": "status",
+          "name": "status",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartApiKey"
+      },
+      "widgets_values": [
+        "save pasted key",
+        ""
+      ]
+    },
+    {
+      "id": 2,
+      "type": "MozartLibrary",
+      "pos": [
+        0,
+        220
+      ],
+      "size": [
+        380,
+        300
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "pick",
+          "name": "pick",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "pick"
+          }
+        },
+        {
+          "localized_name": "count",
+          "name": "count",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "count"
+          }
+        },
+        {
+          "localized_name": "source",
+          "name": "source",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "source"
+          }
+        },
+        {
+          "localized_name": "refresh",
+          "name": "refresh",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "refresh"
+          }
+        },
+        {
+          "localized_name": "project_id",
+          "name": "project_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "project_id"
+          }
+        },
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "song_id",
+          "name": "song_id",
+          "type": "STRING",
+          "links": [
+            3,
+            4
+          ]
+        },
+        {
+          "localized_name": "song_ids",
+          "name": "song_ids",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "listing",
+          "name": "listing",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartLibrary"
+      },
+      "widgets_values": [
+        1,
+        20,
+        "api",
+        0,
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "MozartSongInfo",
+      "pos": [
+        440,
+        0
+      ],
+      "size": [
+        360,
+        240
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "song_id",
+          "name": "song_id",
+          "type": "STRING",
+          "link": 3
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "prompt",
+          "name": "prompt",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "summary",
+          "name": "summary",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "song_json",
+          "name": "song_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartSongInfo"
+      },
+      "widgets_values": [
+        1
+      ]
+    },
+    {
+      "id": 4,
+      "type": "MozartLoadAudio",
+      "pos": [
+        440,
+        300
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "song_id",
+          "name": "song_id",
+          "type": "STRING",
+          "link": 4
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "format"
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
+        },
+        {
+          "localized_name": "max_wait_seconds",
+          "name": "max_wait_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "max_wait_seconds"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartLoadAudio"
+      },
+      "widgets_values": [
+        "wav",
+        1,
+        true,
+        600
+      ]
+    },
+    {
+      "id": 5,
+      "type": "MozartLimits",
+      "pos": [
+        0,
+        560
+      ],
+      "size": [
+        380,
+        260
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "refresh",
+          "name": "refresh",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "refresh"
+          }
+        },
+        {
+          "localized_name": "show",
+          "name": "show",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "show"
+          }
+        },
+        {
+          "localized_name": "has_key",
+          "name": "has_key",
+          "type": "BOOLEAN",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "summary",
+          "name": "summary",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "MozartLimits"
+      },
+      "widgets_values": [
+        0,
+        "used only"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      5,
+      "BOOLEAN"
+    ],
+    [
+      2,
+      1,
+      0,
+      5,
+      2,
+      "BOOLEAN"
+    ],
+    [
+      3,
+      2,
+      0,
+      3,
+      0,
+      "STRING"
+    ],
+    [
+      4,
+      2,
+      0,
+      4,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}
