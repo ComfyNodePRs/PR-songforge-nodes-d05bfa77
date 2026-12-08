@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+# Local credentials must never be committed
+credentials.json
+.suno/

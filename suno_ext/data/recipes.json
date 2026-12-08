@@ -1,0 +1,135 @@
+[
+ {
+  "genre": "Hypnotic trance",
+  "title": "Subharmonic Orbit",
+  "lyrics": "[Intro]\n[Spoken Word]\nWhen the last light folds,\nfollow the pulse.\n[Build]\n[Drop]\n[Breakdown]\nI can hear it under everything.\n[Build]\n[Drop 2]\n[Outro]",
+  "style": "Deep hypnotic trance at 138 BPM in F-sharp minor. Punchy four-on-the-floor kick, rolling mono sub-bass, layered analog pads, and a two-note arpeggio with slowly opening filter resonance. Dry, sparse spoken vocal before the build. Pad-led breakdown, instrumental drops, and a drum-led DJ outro.",
+  "exclude": "festival big-room brass, trap hi-hat rolls, pop chorus belting, constant white-noise risers"
+ },
+ {
+  "genre": "Warehouse techno",
+  "title": "Concrete Signal",
+  "lyrics": "[Intro]\n[Spoken Word]\nThe room remembers.\nThe floor replies.\n[Build]\n[Drop]\n[Breakdown]\n[Drop]\n[Outro]",
+  "style": "Warehouse techno at 142 BPM. Short four-on-the-floor kick, centered sub rumble with a controlled tail, swung closed hats, metallic rim shots, and a two-note filtered stab. Tension grows through percussion and filter movement. Short dry spoken line, drum-led DJ intro and outro, and a stripped break before the kick returns.",
+  "exclude": "festival supersaw leads, sung pop hooks, trap hi-hat rolls, long reverb on the kick"
+ },
+ {
+  "genre": "Hard industrial techno",
+  "title": "Pressure System",
+  "lyrics": "[Intro]\n[Spoken Word]\nPressure rising.\nHold the line.\n[Build]\n[Drop]\n[Drum Break]\n[Drop 2]\n[Outro]",
+  "style": "Hard industrial techno at 150 BPM. Saturated four-on-the-floor kick with a sharp transient, controlled sub tail, industrial toms, metallic hits, and short distorted synth pulses. Sparse low spoken interjection. Build in layers, cut to exposed percussion, then return to a heavier full kick groove.",
+  "exclude": "festival brass leads, lush orchestral strings, bright pop vocal hooks, continuous full-mix clipping"
+ },
+ {
+  "genre": "Acid techno",
+  "title": "Resonance Current",
+  "lyrics": "[Intro]\n[Spoken Word]\nOpen the circuit.\n[Build]\n[Drop]\n[Acid Break]\n[Build]\n[Drop]\n[Outro]",
+  "style": "Acid techno at 145 BPM. Dry four-on-the-floor kick, tight closed hats, and a monophonic 303-style acid bass sequence with accents, slides, and gradually rising resonance. Keep the bass pattern recognizable while the cutoff opens. Sparse percussion break, then a kick-led return and drum outro.",
+  "exclude": "supersaw chord stacks, slap bass, glossy vocal harmonies, orchestral impacts"
+ },
+ {
+  "genre": "Old-school breakbeat rave",
+  "title": "Hands to the Ceiling",
+  "lyrics": "[Intro]\n[Call and Response]\nWhere do we go?\nInto the light!\n[Build]\n[Drop]\n[Drum Break]\n[Chorus]\nHands to the ceiling!\nInto the light!\n[Drop]\n[Outro]",
+  "style": "Early-1990s breakbeat rave at 144 BPM. Punchy syncopated breakbeat, clipped rave piano stabs, warm bass, and a short bright hoover-style stab. One crowd-response vocal phrase. Raw sampler texture, a drum break into the second peak, and a DJ-friendly drum outro.",
+  "exclude": "trap triplet hi-hats, modern festival brass, long cinematic intro, polished pop ballad vocals"
+ },
+ {
+  "genre": "Hard trance and peak-time rave",
+  "title": "Voltage Horizon",
+  "lyrics": "[Intro]\n[Verse 1]\nEvery wire holds a flame.\nI can feel it through the rain.\n[Chorus]\nTake me to the voltage horizon.\nI can feel the whole sky rising.\n[Breakdown]\n[Build]\n[Drop]\n[Outro]",
+  "style": "Peak-time hard trance at 148 BPM in D minor. Driving four-on-the-floor kick, tight offbeat bass, bright arpeggiated plucks, and wide supersaw chords at the peak. Airy female hook, spacious breakdown with a short lift, then a clearly instrumental melodic drop and a drum-led outro.",
+  "exclude": "dubstep growls, trap drums, festival big-room brass, long cinematic narration"
+ },
+ {
+  "genre": "Dance-pop",
+  "title": "Stop Me at the Door",
+  "lyrics": "[Verse 1]\nMy hand is resting on the frame.\nYou look up when I say your name.\n[Pre-Chorus]\nI take a breath and count to four.\nTell me what you are waiting for.\n[Chorus]\nStop me at the door.\nSay what you came here for.\n[Bridge]\nOne word could change the room.\n[Chorus]\nStop me at the door.\nSay what you came here for.\n[Outro]",
+  "style": "Dance-pop at 120 BPM in F-sharp minor, 4/4. Use F-sharp minor, D, A, E as the harmonic direction. Intimate close-miked lead in the verses, rising pre-chorus, wide doubled chorus harmonies, clean four-on-the-floor kick, sidechained synth bass, and bright plucks. Strip the bridge to voice and keys. Build the final chorus with additional harmonies.",
+  "exclude": "hard techno kick distortion, trap snare rolls, heavy guitar walls, long instrumental festival drops"
+ },
+ {
+  "genre": "Nordic neofolk",
+  "title": "Under Asken",
+  "lyrics": "[Intro]\n[Verse 1]\nUnder asken gløder jord.\nVinden bærer gamle ord.\n[Chorus]\nSten og storm, hold min vej.\nNatten går ved siden af mig.\n[Instrumental Break]\n[Chorus]\nSten og storm, hold min vej.\nNatten går ved siden af mig.\n[Outro]\nJeg går, hvor vinden vender.",
+  "style": "Nordic neofolk with modern Danish lyrics and clear Danish diction. Low chest-voice lead, close unison replies, bowed lyre drone, frame drum accents, and sparse nyckelharpa response. Steady slow pulse, narrow acoustic room, restrained dynamics, and an exposed final vocal line.",
+  "exclude": "EDM risers, trap hats, trailer brass, glossy pop vocal stacks, arena-sized percussion"
+ },
+ {
+  "genre": "Korean-inspired dance-pop",
+  "title": "밤의 불빛 / City Lights",
+  "lyrics": "[Verse 1]\nSide streets glow after the rain.\nI catch my breath and start again.\n[Pre-Chorus]\nStep into the light with me.\n[Chorus]\n밤의 불빛, 함께 걸어\n우리의 밤은 이제 시작이야\n[Post-Chorus]\nInto the light, into the light.\n[Outro]",
+  "style": "Korean-inspired dance-pop at 124 BPM. Clear Korean hook with short English verses, bright synth plucks, crisp kick and claps, light gayageum-like plucked accents, and layered chorus harmonies. Sparse verse, rising pre-chorus, and a punchy hook with a clean bass groove.",
+  "exclude": "trot vocal ornamentation, long trap hi-hat rolls, heavy distorted rock guitars, oversized orchestral trailer drums"
+ },
+ {
+  "genre": "Dream pop",
+  "title": "Silver on the Window",
+  "lyrics": "[Verse 1]\nStreetlights spill across the glass.\nWe leave the city where it was.\n[Chorus]\nSilver on the window,\nstay until the colors go.\n[Outro]",
+  "style": "Dream pop at 88 BPM. Airy close lead, chorus-soaked electric guitar, soft synth pads, restrained live drums, and a steady bass pulse. Let the chorus widen while the words stay clear.",
+  "exclude": "festival drops, trap hats, heavy metal guitar, long lead-vocal wash"
+ },
+ {
+  "genre": "Uplifting trance-pop",
+  "title": "Rise through the Blue",
+  "lyrics": "[Verse 1]\nI saw the sunrise from the road.\n[Pre-Chorus]\nI felt the ground begin to move.\n[Chorus]\nRise with me through the blue.\nI'll keep one light for you.\n[Drop]\n[Outro]",
+  "style": "Uplifting trance-pop at 132 BPM. Rolling bass, bright plucks, alternating lead lines, a wide supersaw chorus, and a steady four-on-the-floor groove. Lift the chorus harmonically, then leave room for a melodic release.",
+  "exclude": "hardstyle kicks, dubstep growls, trap hi-hat rolls, orchestral brass impacts"
+ },
+ {
+  "genre": "Arena synth-rock ballad",
+  "title": "Hold the Skyline",
+  "lyrics": "[Verse 1]\nI watched the skyline disappear.\n[Chorus]\nHold the skyline in your hands.\nLeave a light where I can land.\n[Guitar Solo]\n[Chorus]\nHold the skyline in your hands.\nLeave a light where I can land.",
+  "style": "Arena synth-rock ballad at 72 BPM. Close male lead, analog synth layers, gated snare, overdriven electric guitar, and a melodic guitar solo. Build from exposed first verse to a full-band final chorus.",
+  "exclude": "trap 808 slides, EDM kick build, death-metal growls, constant cymbal wash"
+ },
+ {
+  "genre": "Jazz-rap",
+  "title": "Last Train Ledger",
+  "lyrics": "[Rap Verse]\nLast train, loose change in my coat.\nTwo lines about the fare I owed.\n[Refrain]\nKeep the meter running.\nKeep the window low.\n[Outro]",
+  "style": "Jazz-rap at 94 BPM. Dry conversational rap, upright bass loop, Rhodes electric piano, dusty swung drums, and short chopped horn responses. Keep the horn phrases between bars and leave the vocal in front.",
+  "exclude": "trap triplet hats, arena vocal belting, metal guitars, EDM drops"
+ },
+ {
+  "genre": "Americana folk",
+  "title": "Road past the Mill",
+  "lyrics": "[Verse 1]\nThe mill went quiet years ago.\nThe river never learned to slow.\n[Chorus]\nTake the road past the mill.\nI'll be waiting on the hill.\n[Outro]",
+  "style": "Americana folk at 96 BPM. Close natural lead, fingerpicked acoustic guitar, brushed snare, upright bass, and a short mandolin answer. Small wooden-room sound with a plain repeated refrain.",
+  "exclude": "EDM risers, sub drops, stadium drum fills, glossy pop vocal stacks"
+ },
+ {
+  "genre": "Progressive metalcore",
+  "title": "Fault Line",
+  "lyrics": "[Verse 1]\n[Harsh Vocals]\nWalls give way beneath the weight.\n[Chorus]\n[Clean Vocals]\nThrough the fault, I hear your voice.\n[Breakdown]\n[Outro]",
+  "style": "Progressive metalcore at 155 BPM. Downtuned palm-muted guitars, double kick, a syncopated half-time breakdown, contrasting harsh verses and a clean melodic chorus, with a thin atmospheric synth layer.",
+  "exclude": "festival supersaws, trap grooves, pop claps, washed-out low-end guitar"
+ },
+ {
+  "genre": "Minimal chamber pop",
+  "title": "Light under the Door",
+  "lyrics": "[Verse 1]\nA little light under the door.\nI know the shape it made before.\n[Chorus]\nLeave it there until the morning.\n[Instrumental Break]\n[Outro]",
+  "style": "Minimal chamber pop at 64 BPM. Felt piano, solo cello, almost silent percussion, and a close soft lead with room to breathe. Leave space between phrases and end on an exposed piano note.",
+  "exclude": "four-on-the-floor kick, big synth bass, trailer strings, huge vocal stacks"
+ },
+ {
+  "genre": "Indie vocal ensemble pop",
+  "title": "Carry the Day",
+  "lyrics": "[Call and Response]\nWho will carry the day?\nWe will carry the day.\n[Verse 1]\nI left my coat beside the stairs.\n[Chorus]\nWe will carry the day.\nWe can carry it together.",
+  "style": "Indie vocal ensemble pop at 108 BPM. Alternating lead lines, layered small-group harmonies, handclaps, tambourine, muted electric guitar, and simple warm bass. Final refrain opens into a unison response.",
+  "exclude": "massive stadium choir, trap drums, EDM bass drops, hard-tuned vocal effects"
+ },
+ {
+  "genre": "Dark melodic trap",
+  "title": "Night Meter",
+  "lyrics": "[Intro]\n[Verse 1]\nNeedle in the red across the dash.\nCity moves slow, streetlights flash.\n[Chorus]\nNight meter ticking under my skin.\nHold that light till I get in.\n[Outro]",
+  "style": "Dark melodic trap at 142 BPM with a half-time feel. Sliding 808, sparse kick, crisp hat rolls used selectively, detuned bell motif, wide atmospheric pads, and a melodic vocal with audible pitch correction.",
+  "exclude": "four-on-the-floor kick, festival brass, acoustic strumming, arena belting"
+ },
+ {
+  "genre": "Cinematic folk-orchestral pop",
+  "title": "River of Dawn",
+  "lyrics": "[Verse 1]\nThe river wears the morning grey.\n[Chorus]\nCarry me into the dawn.\nI can hear the waking shore.\n[Bridge]\nThe quiet pulls me home again.\n[Final Chorus]\nCarry me into the dawn.\nI can hear the waking shore.",
+  "style": "Cinematic folk-orchestral pop at 78 BPM. Close lead over acoustic guitar, gradually layered strings, French horn support, and sparse timpani near the final crescendo. Build from an intimate verse to one clear orchestral peak.",
+  "exclude": "ticking trailer ostinatos, brass braams, trap hi-hats, constant massive percussion"
+ }
+]

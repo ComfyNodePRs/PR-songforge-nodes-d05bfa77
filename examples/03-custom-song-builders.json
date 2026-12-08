@@ -1,0 +1,863 @@
+{
+  "id": "d7346919-28ad-5d60-a63a-3e1019cb0b9f",
+  "revision": 0,
+  "last_node_id": 8,
+  "last_link_id": 8,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "SunoLyricsSection",
+      "pos": [
+        0,
+        0
+      ],
+      "size": [
+        340,
+        260
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "section",
+          "name": "section",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "section"
+          }
+        },
+        {
+          "localized_name": "qualifier",
+          "name": "qualifier",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "qualifier"
+          }
+        },
+        {
+          "localized_name": "delivery",
+          "name": "delivery",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "delivery"
+          }
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "text"
+          }
+        },
+        {
+          "localized_name": "lyrics_in",
+          "name": "lyrics_in",
+          "type": "STRING",
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            1
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLyricsSection"
+      },
+      "widgets_values": [
+        "Intro",
+        "",
+        "Spoken Word",
+        "The room remembers.\nThe floor replies."
+      ]
+    },
+    {
+      "id": 2,
+      "type": "SunoLyricsSection",
+      "pos": [
+        0,
+        300
+      ],
+      "size": [
+        340,
+        260
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "section",
+          "name": "section",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "section"
+          }
+        },
+        {
+          "localized_name": "qualifier",
+          "name": "qualifier",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "qualifier"
+          }
+        },
+        {
+          "localized_name": "delivery",
+          "name": "delivery",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "delivery"
+          }
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "text"
+          }
+        },
+        {
+          "localized_name": "lyrics_in",
+          "name": "lyrics_in",
+          "type": "STRING",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            2
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLyricsSection"
+      },
+      "widgets_values": [
+        "Build",
+        "",
+        "(none)",
+        ""
+      ]
+    },
+    {
+      "id": 3,
+      "type": "SunoLyricsSection",
+      "pos": [
+        0,
+        600
+      ],
+      "size": [
+        340,
+        260
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "section",
+          "name": "section",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "section"
+          }
+        },
+        {
+          "localized_name": "qualifier",
+          "name": "qualifier",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "qualifier"
+          }
+        },
+        {
+          "localized_name": "delivery",
+          "name": "delivery",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "delivery"
+          }
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "text"
+          }
+        },
+        {
+          "localized_name": "lyrics_in",
+          "name": "lyrics_in",
+          "type": "STRING",
+          "link": 2
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            3
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLyricsSection"
+      },
+      "widgets_values": [
+        "Drop",
+        "kick and sub",
+        "(none)",
+        ""
+      ]
+    },
+    {
+      "id": 4,
+      "type": "SunoLyricsSection",
+      "pos": [
+        0,
+        900
+      ],
+      "size": [
+        340,
+        260
+      ],
+      "flags": {},
+      "order": 3,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "section",
+          "name": "section",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "section"
+          }
+        },
+        {
+          "localized_name": "qualifier",
+          "name": "qualifier",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "qualifier"
+          }
+        },
+        {
+          "localized_name": "delivery",
+          "name": "delivery",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "delivery"
+          }
+        },
+        {
+          "localized_name": "text",
+          "name": "text",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "text"
+          }
+        },
+        {
+          "localized_name": "lyrics_in",
+          "name": "lyrics_in",
+          "type": "STRING",
+          "link": 3
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "links": [
+            4,
+            6
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLyricsSection"
+      },
+      "widgets_values": [
+        "Outro",
+        "",
+        "(none)",
+        ""
+      ]
+    },
+    {
+      "id": 5,
+      "type": "SunoStyleBuilder",
+      "pos": [
+        400,
+        0
+      ],
+      "size": [
+        400,
+        480
+      ],
+      "flags": {},
+      "order": 4,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "genre",
+          "name": "genre",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "genre"
+          }
+        },
+        {
+          "localized_name": "bpm",
+          "name": "bpm",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "bpm"
+          }
+        },
+        {
+          "localized_name": "key",
+          "name": "key",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "key"
+          }
+        },
+        {
+          "localized_name": "meter",
+          "name": "meter",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "meter"
+          }
+        },
+        {
+          "localized_name": "mood",
+          "name": "mood",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "mood"
+          }
+        },
+        {
+          "localized_name": "groove",
+          "name": "groove",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "groove"
+          }
+        },
+        {
+          "localized_name": "bass",
+          "name": "bass",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "bass"
+          }
+        },
+        {
+          "localized_name": "lead",
+          "name": "lead",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "lead"
+          }
+        },
+        {
+          "localized_name": "vocals",
+          "name": "vocals",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "vocals"
+          }
+        },
+        {
+          "localized_name": "arrangement",
+          "name": "arrangement",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "arrangement"
+          }
+        },
+        {
+          "localized_name": "mix",
+          "name": "mix",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "mix"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "links": [
+            5,
+            7
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoStyleBuilder"
+      },
+      "widgets_values": [
+        "warehouse techno",
+        142,
+        "",
+        "",
+        "cold and mechanical",
+        "short four-on-the-floor kick, swung closed hats, metallic rim shots",
+        "centered sub rumble with a controlled tail",
+        "two-note filtered stab",
+        "short dry spoken line",
+        "drum-led DJ intro and outro, stripped break before the kick returns",
+        ""
+      ]
+    },
+    {
+      "id": 6,
+      "type": "SunoGenerateCustom",
+      "pos": [
+        860,
+        0
+      ],
+      "size": [
+        400,
+        560
+      ],
+      "flags": {},
+      "order": 5,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 4,
+          "widget": {
+            "name": "lyrics"
+          }
+        },
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "link": 5,
+          "widget": {
+            "name": "style"
+          }
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "title"
+          }
+        },
+        {
+          "localized_name": "instrumental",
+          "name": "instrumental",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "instrumental"
+          }
+        },
+        {
+          "localized_name": "run_number",
+          "name": "run_number",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "run_number"
+          }
+        },
+        {
+          "localized_name": "exclude",
+          "name": "exclude",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "exclude"
+          }
+        },
+        {
+          "localized_name": "model",
+          "name": "model",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "model"
+          }
+        },
+        {
+          "localized_name": "duration_seconds",
+          "name": "duration_seconds",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "duration_seconds"
+          }
+        },
+        {
+          "localized_name": "vocal_gender",
+          "name": "vocal_gender",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "vocal_gender"
+          }
+        },
+        {
+          "localized_name": "weirdness",
+          "name": "weirdness",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "weirdness"
+          }
+        },
+        {
+          "localized_name": "style_influence",
+          "name": "style_influence",
+          "type": "FLOAT",
+          "link": null,
+          "widget": {
+            "name": "style_influence"
+          }
+        },
+        {
+          "localized_name": "variety",
+          "name": "variety",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "variety"
+          }
+        },
+        {
+          "localized_name": "workspace_id",
+          "name": "workspace_id",
+          "type": "STRING",
+          "link": null,
+          "widget": {
+            "name": "workspace_id"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "clip_ids",
+          "name": "clip_ids",
+          "type": "STRING",
+          "links": [
+            8
+          ]
+        },
+        {
+          "localized_name": "clip_id_1",
+          "name": "clip_id_1",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "clip_id_2",
+          "name": "clip_id_2",
+          "type": "STRING",
+          "links": null
+        },
+        {
+          "localized_name": "raw_json",
+          "name": "raw_json",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoGenerateCustom"
+      },
+      "widgets_values": [
+        "[Verse 1]\n\n[Chorus]\n",
+        "",
+        "Concrete Signal",
+        false,
+        1,
+        "increment",
+        "festival supersaw leads, trap hi-hat rolls",
+        "",
+        0,
+        "auto",
+        -1.0,
+        -1.0,
+        -1,
+        ""
+      ]
+    },
+    {
+      "id": 7,
+      "type": "SunoPromptCheck",
+      "pos": [
+        860,
+        620
+      ],
+      "size": [
+        400,
+        200
+      ],
+      "flags": {},
+      "order": 6,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "lyrics",
+          "name": "lyrics",
+          "type": "STRING",
+          "link": 6
+        },
+        {
+          "localized_name": "style",
+          "name": "style",
+          "type": "STRING",
+          "link": 7
+        },
+        {
+          "localized_name": "exclude",
+          "name": "exclude",
+          "type": "STRING",
+          "link": null
+        },
+        {
+          "localized_name": "instrumental",
+          "name": "instrumental",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "instrumental"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "report",
+          "name": "report",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoPromptCheck"
+      },
+      "widgets_values": [
+        false
+      ]
+    },
+    {
+      "id": 8,
+      "type": "SunoLoadAudio",
+      "pos": [
+        1320,
+        0
+      ],
+      "size": [
+        340,
+        220
+      ],
+      "flags": {},
+      "order": 7,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "clip_id",
+          "name": "clip_id",
+          "type": "STRING",
+          "link": 8
+        },
+        {
+          "localized_name": "format",
+          "name": "format",
+          "type": "COMBO",
+          "link": null,
+          "widget": {
+            "name": "format"
+          }
+        },
+        {
+          "localized_name": "allow_download_credit",
+          "name": "allow_download_credit",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "allow_download_credit"
+          }
+        },
+        {
+          "localized_name": "song",
+          "name": "song",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "song"
+          }
+        },
+        {
+          "localized_name": "save_file",
+          "name": "save_file",
+          "type": "BOOLEAN",
+          "link": null,
+          "widget": {
+            "name": "save_file"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": null
+        },
+        {
+          "localized_name": "title",
+          "name": "title",
+          "type": "STRING",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "SunoLoadAudio"
+      },
+      "widgets_values": [
+        "mp3",
+        false,
+        1,
+        true
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      4,
+      "STRING"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      4,
+      "STRING"
+    ],
+    [
+      3,
+      3,
+      0,
+      4,
+      4,
+      "STRING"
+    ],
+    [
+      4,
+      4,
+      0,
+      6,
+      0,
+      "STRING"
+    ],
+    [
+      5,
+      5,
+      0,
+      6,
+      1,
+      "STRING"
+    ],
+    [
+      6,
+      4,
+      0,
+      7,
+      0,
+      "STRING"
+    ],
+    [
+      7,
+      5,
+      0,
+      7,
+      1,
+      "STRING"
+    ],
+    [
+      8,
+      6,
+      0,
+      8,
+      0,
+      "STRING"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 1,
+      "offset": [
+        0,
+        0
+      ]
+    }
+  },
+  "version": 0.4
+}
