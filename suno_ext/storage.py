@@ -30,12 +30,12 @@ def config_dir() -> Path:
         return Path.home() / ".comfyui_suno"
 
 
-def credentials_path() -> Path:
-    return config_dir() / FILE_NAME
+def credentials_path(file: str = FILE_NAME) -> Path:
+    return config_dir() / file
 
 
-def load() -> dict[str, Any]:
-    path = credentials_path()
+def load(file: str = FILE_NAME) -> dict[str, Any]:
+    path = credentials_path(file)
     with _LOCK:
         if not path.exists():
             return {}
@@ -54,8 +54,8 @@ def load() -> dict[str, Any]:
     return data if isinstance(data, dict) else {}
 
 
-def save(data: dict[str, Any]) -> None:
-    path = credentials_path()
+def save(data: dict[str, Any], file: str = FILE_NAME) -> None:
+    path = credentials_path(file)
     with _LOCK:
         path.parent.mkdir(parents=True, exist_ok=True)
         fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".cred-", suffix=".json")
@@ -75,21 +75,21 @@ def save(data: dict[str, Any]) -> None:
             raise
 
 
-def update(**fields: Any) -> dict[str, Any]:
+def update(_file: str = FILE_NAME, **fields: Any) -> dict[str, Any]:
     with _LOCK:  # one lock across read, change and write, so two writers can't drop a field
-        data = load()
+        data = load(_file)
         data.update(fields)
-        save(data)
+        save(data, _file)
     return data
 
 
-def remove(*keys: str) -> None:
+def remove(*keys: str, file: str = FILE_NAME) -> None:
     with _LOCK:
-        data = load()
+        data = load(file)
         for k in keys:
             data.pop(k, None)
-        save(data)
+        save(data, file)
 
 
-def clear_tokens() -> None:
-    remove("tokens")
+def clear_tokens(file: str = FILE_NAME) -> None:
+    remove("tokens", file=file)

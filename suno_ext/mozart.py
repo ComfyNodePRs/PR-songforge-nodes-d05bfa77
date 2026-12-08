@@ -842,6 +842,81 @@ class MozartLoadStem:
         return {"ui": ui, "result": (audio, name)}
 
 
+class MozartMaster:
+    """Master a finished song for release loudness. Spends 725 credits per song and replaces the
+    song's audio for good, so it has three guards: dry_run is on by default, the price must be typed
+    into 'confirm', and the unmastered audio is saved as wav first."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {
+                "song_id": ("STRING", {"forceInput": True}),
+                "song": SONG_INPUT,
+                "confirm": ("STRING", {"default": "",
+                            "tooltip": "Type the price shown by the dry run (725) to allow mastering. "
+                                       "Anything else stops the node without spending."}),
+                "run_number": RUN_NUMBER_FIXED,
+                "max_wait_seconds": WAIT_INPUT,
+            },
+            "optional": {
+                "dry_run": ("BOOLEAN", {"default": True,
+                            "tooltip": "On = only show the price. Turn off, and type the price into "
+                                       "confirm, to master."}),
+                "keep_unmastered": ("BOOLEAN", {"default": True,
+                                    "tooltip": "Save the unmastered song as wav to output/mozart first. "
+                                               "Mozart can't give it back after mastering."}),
+                "has_key": HAS_KEY,
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("song_id", "summary", "job_json")
+    FUNCTION = "run"
+    CATEGORY = EDIT_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("Masters a song in place (725 credits). Mozart Load Audio then gets the master, and "
+                   "flac and m4a work for it.")
+
+    def run(self, song_id: str, song: int, confirm: str, run_number: int, max_wait_seconds: int,
+            dry_run: bool = True, keep_unmastered: bool = True, has_key: bool | None = None):
+        sid = _pick(song_id, song)
+        c = client()
+        info = c.wait_song(sid, max_wait_seconds)
+        path = f"songs/{sid}/master"
+        est = (c.post(path, {"dry_run": True}, idem="dry-" + uuid.uuid4().hex).get("estimate") or {})
+        price, bal = est.get("credits_required"), est.get("balance")
+        price_txt = f"{price:g}" if isinstance(price, (int, float)) else "?"
+        title = str(info.get("title") or sid)
+        if dry_run:
+            text = (f"Dry run: mastering '{title}' costs {price_txt} credits (balance {bal}). Nothing was "
+                    f"started. To master: turn off dry_run and type {price_txt} into confirm.")
+            print(f"[Mozart] Master: {text}")
+            return {"ui": {"text": [text]}, "result": (_skip(), text, json.dumps(est))}
+        if not isinstance(price, (int, float)) or _clean(confirm) != price_txt:
+            raise MozartError(f"Mastering costs {price_txt} credits. Type {price_txt} into confirm to allow it. "
+                              "Nothing was spent.")
+        if isinstance(bal, (int, float)) and price > bal:
+            raise MozartError(f"Mastering costs {price_txt} credits but your balance is {bal:g}. Nothing was spent.")
+        if keep_unmastered:
+            dl = c.post(f"songs/{sid}/download", {"format": "wav"}, idem="dl-" + uuid.uuid4().hex)
+            if not dl.get("url"):
+                raise MozartError("Could not get the unmastered wav, so mastering was not started.")
+            saved = save_to_output(fetch_bytes(dl["url"]), f"{title}_unmastered", sid, "wav", 1,
+                                   subfolder=SUBFOLDER)
+            print(f"[Mozart] Master: kept the unmastered song as output/mozart/{saved['filename']}")
+        print(f"[Mozart] Master: mastering {sid} for {price_txt} credits (run_number {run_number})")
+        res = post_job(c, path, {}, run_number, "Master")
+        job_id = str((res.get("job") or {}).get("id") or "")
+        if not job_id:
+            raise MozartError(f"Mozart started no master job: {json.dumps(res)[:300]}")
+        job = _job_result(c.wait_jobs([job_id], "complete", max_wait_seconds)[0])
+        text = (f"Mastered '{title}' ({sid})" + (f", {job['credits_charged']} credits" if job.get("credits_charged")
+                is not None else "") + ". Load it with Mozart Load Audio.")
+        print(f"[Mozart] {text}")
+        return {"ui": {"text": [text]}, "result": (sid, text, json.dumps(job, indent=2, ensure_ascii=False))}
+
+
 class MozartMidi:
     """Turn a finished song into MIDI and save it to output/mozart. Spends credits (16 per run)."""
 
@@ -929,6 +1004,7 @@ NODE_CLASS_MAPPINGS = {
     "MozartStems": MozartStems,
     "MozartLoadStem": MozartLoadStem,
     "MozartMidi": MozartMidi,
+    "MozartMaster": MozartMaster,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "MozartApiKey": "Mozart API Key",
@@ -942,4 +1018,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "MozartStems": "Mozart Stems",
     "MozartLoadStem": "Mozart Load Stem",
     "MozartMidi": "Mozart MIDI",
+    "MozartMaster": "Mozart Master",
 }

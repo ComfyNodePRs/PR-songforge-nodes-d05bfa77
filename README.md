@@ -139,6 +139,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Stems** | Splits a song: `twoStem` (vocals, instrumental, backing vocals) or `fourStem` (up to nine instruments). Waits for the result. | **Yes**, about 23 per minute of song |
 | **Mozart Load Stem** | Loads one stem by label (e.g. `vocals`, `drums`). Fetches a fresh link if the old one has expired. | No |
 | **Mozart MIDI** | Converts a song to MIDI and saves the `.mid` file to `output/mozart`. Has `dry_run`. | **Yes**, 16 per run |
+| **Mozart Master** | Masters a song for release loudness, in place. Mozart replaces the song's audio for good, so the node has three guards: `dry_run` is on by default and only shows the price; you must type the price (725) into `confirm`; and it saves the unmastered song as wav to `output/mozart` first. Afterwards Load Audio gets the master, and flac and m4a work for it. | **Yes**, 725 per song |
 | **Mozart Lyrics** | Writes lyrics and a title from a short prompt (optional language). Connect them to Mozart Generate. Same prompt + same `run_number` gives the same lyrics back. | No (500 a day) |
 | **Mozart Song Info** | A song's title, lyrics, prompt, length and Mozart link. | No |
 | **Mozart Library** | Lists your songs, newest first (filter: made here, by MCP, or any), and outputs the one you pick. Load, cover, split or edit an old song without generating again. | No |
@@ -146,7 +147,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Upload** | Sends ComfyUI audio (for example from Suno Load Audio) or an audio file to Mozart, and outputs a `source_id` for the `song_id` input of Mozart Cover, Edit Section or MIDI. The same audio again reuses the first upload. Covers and section edits of an upload need lyrics, or instrumental on. | No (300 files a day) |
 | **Mozart Limits** | Your daily and per-minute limits, what you've used and when they reset. | No |
 
-Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes. Mastering (725 credits) is not wrapped as a node on purpose.
+Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes.
 
 Example workflows:
 
@@ -156,6 +157,20 @@ Example workflows:
 - `09-mozart-library.json`: Library picks your newest song made here, then Song Info and Load Audio. Plus Limits. Spends nothing.
 - `15-mozart-upload-cover-midi.json`: Upload a file from ComfyUI's `input` folder (`my_song.mp3`), then Cover it as an instrumental and turn it into MIDI. Cover and MIDI start with `dry_run` on, so it spends nothing until you turn that off (27 + 16 credits).
 - `16-mozart-instrument-loop.json`: an 8-bar techno drum loop at 124 BPM in A minor, both takes loaded as wav. `dry_run` is on until you turn it off (33 credits).
+- `17-mozart-mcp-song.json`: Mozart Sign In (MCP), then MCP Generate with a female voice and the strength sliders, and MCP Load Audio for both songs. `dry_run` is on until you turn it off.
+
+### Mozart through MCP (account sign-in, plan credits)
+
+The **Mozart MCP** nodes (category `Mozart/MCP (plan credits)`) talk to Mozart's MCP server, `https://api.mozartai.com/mcp`, instead of the REST API. You sign in with your Mozart account in the browser, like Suno Sign In, and they spend your Mozart plan credits (Creator plan or higher), not API credits, so no API key is needed. The sign-in is saved to `ComfyUI/user/suno/mozart_mcp.json`, separate from Suno's.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Mozart Sign In (MCP)** | Signs in to Mozart in your browser (OAuth), shows the account and credit balance, or signs out. Its `signed_in` output goes into the other MCP nodes so it runs first. | No |
+| **Mozart MCP Generate** | `create_song` with the inputs only MCP offers: `vocal_gender` (male, female, neutral), `prompt_strength`, `lyrics_strength` and `creative_variation` (-1 = Mozart decides). `dry_run` is on by default and only shows the price. Sends an idempotency key from the inputs and `run_number`, so a re-run with the same inputs charges nothing. | **Yes**, plan credits |
+| **Mozart MCP Load Audio** | Gets a download link for a song and loads it as `AUDIO` (mp3 or wav), saved to `output/mozart`. | No |
+| **Mozart MCP Tool** | Calls one of the free tools (whoami, get_credit_balance, get_limits, list_songs, get_song, get_job, estimate_cost and more) with JSON arguments, or lists every tool with its inputs. Paid tools are refused here. | No |
+
+Mozart doesn't publish exact input schemas for its MCP tools, so the nodes read them from the server each session and send only the arguments a tool takes; anything left out is named in the node's text. The song ids from MCP Generate also work in the REST nodes if you have an API key.
 
 ### Mozart troubleshooting
 

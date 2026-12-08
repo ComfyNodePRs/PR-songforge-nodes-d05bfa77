@@ -58,6 +58,9 @@ READ_ONLY_TOOLS = {
     "library-liked", "voices-list", "custom-models-list", "workspaces-list", "playlists-list",
     "playlists-list-clips", "albums-list", "albums-list-clips", "characters-list", "visuals-library",
     "visuals-models", "visuals-wait", "sequence-get", "sequence-list",
+    # Mozart MCP
+    "whoami", "get_limits", "list_models", "get_credit_balance", "estimate_cost", "list_songs",
+    "get_song", "get_job", "get_waveform", "get_download_link",
 }
 
 # Not read-only, but Suno answers a repeat with the same result and charges once.
@@ -124,12 +127,18 @@ def parse_leading_json(text: str) -> Any:
 class MCPClient:
     def __init__(
         self,
-        url: str = oauth.MCP_URL,
-        token_provider: Callable[..., str] = oauth.access_token,
+        url: str | None = None,
+        token_provider: Callable[..., str] | None = None,
         session: requests.Session | None = None,
         timeout: tuple[float, float] = DEFAULT_TIMEOUT,
+        provider: oauth.Provider = oauth.SUNO,
     ) -> None:
-        self.url = url
+        self.provider = provider
+        self.name = provider.name
+        self.url = url or provider.mcp_url
+        if token_provider is None:
+            def token_provider(force_refresh: bool = False) -> str:
+                return oauth.access_token(force_refresh=force_refresh, p=provider)
         self._token_provider = token_provider
         self.http = session or requests.Session()
         self.timeout = timeout
@@ -159,7 +168,7 @@ class MCPClient:
         try:
             return self.http.post(self.url, json=payload, headers=self._headers(token), timeout=self.timeout)
         except requests.RequestException as exc:
-            raise Transient(f"Could not reach Suno ({type(exc).__name__}).") from None
+            raise Transient(f"Could not reach {self.name} ({type(exc).__name__}).") from None
 
     def _send(self, method: str, params: dict[str, Any] | None = None, *, notify: bool = False,
               _retry: bool = True) -> dict[str, Any] | None:
@@ -181,19 +190,19 @@ class MCPClient:
             self._initialize()
             return self._send(method, params, notify=notify, _retry=False)
         if res.status_code == 401:
-            raise oauth.AuthError("Suno rejected the sign-in. Run the 'Suno Sign In' node again.")
+            raise oauth.AuthError(f"{self.name} rejected the sign-in. Run the '{self.provider.sign_in_node}' node again.")
         if res.status_code == 403:
-            raise MCPError("Suno refused this action (HTTP 403). Your plan or sign-in may lack the needed permission.")
+            raise MCPError(f"{self.name} refused this action (HTTP 403). Your plan or sign-in may lack the needed permission.")
         if res.status_code == 429:
-            raise RateLimited(f"Suno is rate limiting {method} (HTTP 429).", _retry_after_header(res))
+            raise RateLimited(f"{self.name} is rate limiting {method} (HTTP 429).", _retry_after_header(res))
         if res.status_code >= 500:
-            raise Transient(f"Suno returned HTTP {res.status_code} for {method}.")
+            raise Transient(f"{self.name} returned HTTP {res.status_code} for {method}.")
         if notify:
             if res.status_code not in (200, 202, 204):
-                raise MCPError(f"Suno returned HTTP {res.status_code} for {method}.")
+                raise MCPError(f"{self.name} returned HTTP {res.status_code} for {method}.")
             return None
         if not 200 <= res.status_code < 300:
-            raise MCPError(f"Suno returned HTTP {res.status_code} for {method}.")
+            raise MCPError(f"{self.name} returned HTTP {res.status_code} for {method}.")
 
         sid = res.headers.get("Mcp-Session-Id")
         if sid:
@@ -210,10 +219,10 @@ class MCPClient:
             if isinstance(msg, list):
                 msg = next((m for m in msg if isinstance(m, dict) and m.get("id") == msg_id), None)
         if not isinstance(msg, dict):
-            raise Transient(f"Suno sent an unreadable reply to {method}.")
+            raise Transient(f"{self.name} sent an unreadable reply to {method}.")
         if "error" in msg:
             err = msg["error"] or {}
-            raise MCPError(f"Suno error {err.get('code', '')}: {err.get('message', 'unknown error')}".strip())
+            raise MCPError(f"{self.name} error {err.get('code', '')}: {err.get('message', 'unknown error')}".strip())
         return msg.get("result") or {}
 
     # ------------------------------------------------------------ protocol
@@ -249,7 +258,7 @@ class MCPClient:
 
     def call_tool(self, name: str, arguments: dict[str, Any] | None = None,
                   max_rate_retries: int = 5, max_not_ready_wait: float = 60.0) -> dict[str, Any]:
-        """Call a tool, waiting and retrying when Suno says it is rate limited, that a
+        """Call a tool, waiting and retrying when the server says it is rate limited, that a
         source song is still finishing (`not_ready`), or when the call failed on the way
         (timeout, 5xx). Retries send the same arguments, idempotency key included, so they
         can't be charged twice; a paid tool without a key is never repeated after a timeout."""
@@ -263,26 +272,26 @@ class MCPClient:
                     raise
                 pause = min(max(exc.retry_after, 1.0), 10.0, max_not_ready_wait - waited)
                 waited += pause
-                print(f"[Suno] {name}: source song still finishing, retrying in {pause:g} s")
+                print(f"[{self.name}] {name}: source song still finishing, retrying in {pause:g} s")
                 self._sleep(pause)
             except RateLimited as exc:
                 if attempt >= max_rate_retries:
                     raise
                 attempt += 1
                 pause = min(max(exc.retry_after, 1.0), 30.0)
-                print(f"[Suno] {name}: rate limited, retrying in {pause:g} s")
+                print(f"[{self.name}] {name}: rate limited, retrying in {pause:g} s")
                 self._sleep(pause)
             except Transient as exc:
                 if not safe or transient >= len(TRANSIENT_WAITS):
                     if (arguments or {}).get("idempotency_key") and name not in READ_ONLY_TOOLS:
                         raise Transient(
-                            f"{exc} Suno may already have started this. Queue it again with the same "
-                            "inputs and run_number: Suno then returns the first result without a new "
+                            f"{exc} {self.name} may already have started this. Queue it again with the same "
+                            f"inputs and run_number: {self.name} then returns the first result without a new "
                             "charge (for 24 hours).") from None
                     raise
                 pause = TRANSIENT_WAITS[transient]
                 transient += 1
-                print(f"[Suno] {name}: {exc} Retrying in {pause:g} s with the same arguments")
+                print(f"[{self.name}] {name}: {exc} Retrying in {pause:g} s with the same arguments")
                 self._sleep(pause)
 
     def _call_tool_once(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
@@ -300,17 +309,17 @@ class MCPClient:
             if isinstance(err, dict):
                 reasons = (err.get("reason"), err.get("code"))
                 if "not_ready" in reasons:
-                    raise NotReady(f"Suno tool '{name}' is not ready: {err.get('error', '')}",
+                    raise NotReady(f"{self.name} tool '{name}' is not ready: {err.get('error', '')}",
                                    float(err.get("retry_after_seconds") or 2))
                 if any(r in RATE_REASONS for r in reasons):
-                    raise RateLimited(f"Suno tool '{name}' is rate limited: {err.get('error', '')}",
+                    raise RateLimited(f"{self.name} tool '{name}' is rate limited: {err.get('error', '')}",
                                       float(err.get("retry_after_seconds") or 2))
-                friendly = next((REFUSALS[r] for r in reasons if r in REFUSALS), None)
+                friendly = next((REFUSALS[r] for r in reasons if r in REFUSALS), None) if self.provider is oauth.SUNO else None
                 if friendly:
                     detail = str(err.get("error") or err.get("message") or "").strip()
-                    raise ToolError(f"Suno {name}: {friendly}" + (f" (Suno says: {detail[:200]})" if detail else ""),
+                    raise ToolError(f"{self.name} {name}: {friendly}" + (f" ({self.name} says: {detail[:200]})" if detail else ""),
                                     reason=next(r for r in reasons if r in REFUSALS))
-            raise ToolError(f"Suno tool '{name}' failed: {' '.join(texts)[:500] or 'no details'}")
+            raise ToolError(f"{self.name} tool '{name}' failed: {' '.join(texts)[:500] or 'no details'}")
         structured = result.get("structuredContent")
         if isinstance(structured, dict):
             return structured

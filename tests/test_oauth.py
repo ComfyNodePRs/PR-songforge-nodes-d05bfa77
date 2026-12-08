@@ -143,3 +143,53 @@ def test_sign_in_node_skips_login_when_token_works(monkeypatch):
     monkeypatch.setattr(oauth, "start_login", boom)
     out = nodes.SunoSignIn().run("sign in", True, 180)
     assert out["result"] == ("ok", True)
+
+
+def test_mozart_login_uses_its_own_file_scopes_and_resource():
+    p = oauth.MOZART
+    storage.save({"auth_server": AS_META}, file=p.cred_file)
+    http = FakeHTTP()
+    http.on_post(AS_META["registration_endpoint"], FakeResponse(201, {"client_id": "mcid"}))
+    http.on_post(AS_META["token_endpoint"], FakeResponse(200, {
+        "access_token": "MAT", "refresh_token": "MRT", "expires_in": 3600}))
+    opened = []
+    import socket
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    attempt = oauth.start_login(session=http, port=port, opener=opened.append, p=p)
+    q = {k: v[0] for k, v in parse_qs(urlparse(opened[0]).query).items()}
+    assert q["resource"] == "https://api.mozartai.com/mcp" and "credits:spend" in q["scope"]
+    with urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=abc&state={q['state']}") as r:
+        assert b"Mozart is connected" in r.read()
+    attempt.wait(5, session=http)
+    assert oauth.access_token(p=p) == "MAT"
+    assert not oauth.status()["signed_in"]  # Suno's sign-in is untouched
+
+
+def test_registration_retries_with_fewer_fields_and_reports_reason():
+    http = FakeHTTP()
+    bodies = []
+
+    def reply(url, kw):
+        bodies.append(kw["json"])
+        if "scope" in kw["json"]:
+            return FakeResponse(400, {"error": "invalid_client_metadata", "error_description": "bad scope"})
+        return FakeResponse(201, {"client_id": "cid2"})
+
+    http.on_post(AS_META["registration_endpoint"], reply)
+    assert oauth.ensure_client(AS_META, 8765, http, p=oauth.MOZART) == "cid2"
+    assert len(bodies) == 2 and "scope" not in bodies[1]
+
+    http2 = FakeHTTP()
+    http2.on_post(AS_META["registration_endpoint"], FakeResponse(400, {"error": "invalid_redirect_uri"}))
+    storage.clear_tokens(oauth.MOZART.cred_file)
+    storage.remove("client", file=oauth.MOZART.cred_file)
+    with pytest.raises(oauth.AuthError, match="invalid_redirect_uri"):
+        oauth.ensure_client(AS_META, 8765, http2, p=oauth.MOZART)
+    assert len(http2.posts) == 3
+
+
+def test_mozart_client_name_does_not_claim_to_be_mozart():
+    assert "mozart" not in oauth.MOZART.client_name.lower()
