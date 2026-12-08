@@ -22,11 +22,11 @@ These nodes take the `clip_ids` from a Generate node, with `song` picking which 
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
-| **Suno Extend** | Continues a song from `continue_at` seconds (0 = from the end), with optional new lyrics and style. The result is only the new part. | **Yes** |
+| **Suno Extend** | Continues a song from `continue_at` seconds (0 = from the end), with optional new lyrics, style and `variety` (0-4). The result is only the new part. | **Yes** |
 | **Suno Full Song (join)** | Joins an extension and everything before it into one track. | No |
 | **Suno Cover** | Re-makes a song in a new style. Suno doesn't carry the lyrics over, so pass them in to keep vocals. | **Yes** |
 | **Suno Stems** | Splits a song into stems, in two takes. `two` gives vocals and instrumental; `twelve` gives 12 parts. | **Yes**: 10 credits (two) or 50 (twelve) |
-| **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. | No |
+| **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. If a split comes back `partial`, failed stems are skipped; pick the other take. | No |
 
 ### Prompt helpers (from the Suno lyrics/styles reference guide)
 

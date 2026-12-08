@@ -38,6 +38,10 @@ class RateLimited(ToolError):
         self.retry_after = retry_after
 
 
+class NotReady(RateLimited):
+    """A source song is still finishing on suno.com; the same call works a moment later."""
+
+
 def _parse_sse(text: str, want_id: int) -> dict[str, Any] | None:
     """Return the JSON-RPC message with id == want_id from an SSE body."""
     found = None
@@ -194,16 +198,26 @@ class MCPClient:
         return tools
 
     def call_tool(self, name: str, arguments: dict[str, Any] | None = None,
-                  max_rate_retries: int = 5) -> dict[str, Any]:
-        """Call a tool, waiting and retrying when Suno says it is rate limited."""
-        for attempt in range(max_rate_retries + 1):
+                  max_rate_retries: int = 5, max_not_ready_wait: float = 60.0) -> dict[str, Any]:
+        """Call a tool, waiting and retrying when Suno says it is rate limited, or that a
+        source song is still finishing (`not_ready`). Retries send the same arguments,
+        idempotency key included, so they can't be charged twice."""
+        attempt, waited = 0, 0.0
+        while True:
             try:
                 return self._call_tool_once(name, arguments)
+            except NotReady as exc:
+                if waited >= max_not_ready_wait:
+                    raise
+                pause = min(max(exc.retry_after, 1.0), 10.0, max_not_ready_wait - waited)
+                waited += pause
+                print(f"[Suno] {name}: source song still finishing, retrying in {pause:g} s")
+                self._sleep(pause)
             except RateLimited as exc:
                 if attempt >= max_rate_retries:
                     raise
+                attempt += 1
                 self._sleep(min(max(exc.retry_after, 1.0), 30.0))
-        raise AssertionError("unreachable")
 
     def _call_tool_once(self, name: str, arguments: dict[str, Any] | None = None) -> dict[str, Any]:
         """Call a tool and return its result payload.
@@ -217,6 +231,9 @@ class MCPClient:
         texts = [c.get("text", "") for c in result.get("content") or [] if c.get("type") == "text"]
         if result.get("isError"):
             err = parse_leading_json("\n".join(texts))
+            if isinstance(err, dict) and "not_ready" in (err.get("code"), err.get("reason")):
+                raise NotReady(f"Suno tool '{name}' is not ready: {err.get('error', '')}",
+                               float(err.get("retry_after_seconds") or 2))
             if isinstance(err, dict) and "rate_limited" in (err.get("code"), err.get("reason")):
                 raise RateLimited(f"Suno tool '{name}' is rate limited: {err.get('error', '')}",
                                   float(err.get("retry_after_seconds") or 2))

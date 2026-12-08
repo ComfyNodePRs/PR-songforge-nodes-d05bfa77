@@ -271,6 +271,15 @@
           "widget": {
             "name": "instrumental"
           }
+        },
+        {
+          "localized_name": "variety",
+          "name": "variety",
+          "type": "INT",
+          "link": null,
+          "widget": {
+            "name": "variety"
+          }
         }
       ],
       "outputs": [
@@ -319,7 +328,8 @@
         -1.0,
         -1.0,
         "",
-        "match source"
+        "match source",
+        -1
       ]
     },
     {
