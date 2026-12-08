@@ -210,9 +210,27 @@ def test_generate_dry_run_starts_nothing(use):
     r = use({("POST", "songs"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {
         "credits_required": 25, "balance": 100, "balance_after": 75}}, 202)})
     out = mz.MozartGenerate().run("x", False, 1, dry_run=True)
-    assert out["result"][:4] == ("", "", "", "")
+    assert out["result"][:4] == ("", "", "", "")  # ExecutionBlocker inside ComfyUI
     assert "25 credits" in out["ui"]["text"][0]
     assert r.posts("songs")[0]["json"]["dry_run"] is True
+
+
+def test_dry_run_blocks_downstream_inside_comfyui(monkeypatch, use):
+    import sys
+    import types
+
+    class ExecutionBlocker:
+        def __init__(self, message):
+            self.message = message
+
+    mod = types.ModuleType("comfy_execution.graph")
+    mod.ExecutionBlocker = ExecutionBlocker
+    monkeypatch.setitem(sys.modules, "comfy_execution", types.ModuleType("comfy_execution"))
+    monkeypatch.setitem(sys.modules, "comfy_execution.graph", mod)
+    use({("POST", "songs"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {}}, 202)})
+    out = mz.MozartGenerate().run("x", False, 1, dry_run=True)
+    assert all(isinstance(v, ExecutionBlocker) and v.message is None for v in out["result"][:4])
+    assert json.loads(out["result"][4])["dry_run"] is True
 
 
 def test_wait_loops_until_settled(use):

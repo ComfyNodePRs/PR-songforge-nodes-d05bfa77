@@ -86,6 +86,16 @@ def model_max_duration(model: str, c: MozartClient | None = None) -> float | Non
     return None
 
 
+def _skip():
+    """Output for a dry run: ComfyUI's ExecutionBlocker(None) quietly skips every node fed by it,
+    so a dry run ends without errors. Outside ComfyUI (tests) it is an empty string."""
+    try:
+        from comfy_execution.graph import ExecutionBlocker  # type: ignore
+        return ExecutionBlocker(None)
+    except Exception:
+        return ""
+
+
 def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
               c: MozartClient | None = None) -> dict[str, Any]:
     """POST a job with a stable idempotency key; return ComfyUI's ui/result dict."""
@@ -95,8 +105,9 @@ def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
         res = c.post(path, body, idem="dry-" + uuid.uuid4().hex)
         text = _summary_estimate(res.get("estimate"))
         print(f"[Mozart] {label}: {text}")
+        text += " Nodes after this one are skipped."
         return {"ui": {"text": [text]},
-                "result": ("", "", "", "", json.dumps(res, indent=2, ensure_ascii=False))}
+                "result": (_skip(), _skip(), _skip(), _skip(), json.dumps(res, indent=2, ensure_ascii=False))}
     idem = idempotency_key(path, body, run_number)
     print(f"[Mozart] {label}: starting job (run_number {run_number})")
     res = c.post(path, body, idem=idem)
@@ -567,7 +578,7 @@ class MozartStems:
         path = f"songs/{sid}/stems"
         if dry_run:
             out = start_job(path, {**body, "dry_run": True}, run_number, "Stems", c)
-            return {"ui": out["ui"], "result": ("", "", out["ui"]["text"][0])}
+            return {"ui": out["ui"], "result": (_skip(), _skip(), out["ui"]["text"][0])}
         res = c.post(path, body, idem=idempotency_key(path, body, run_number))
         job_id = str((res.get("job") or {}).get("id") or "")
         if not job_id:
