@@ -71,6 +71,21 @@ def _summary_estimate(est: dict[str, Any] | None) -> str:
             f"Balance {est.get('balance', '?')} -> {est.get('balance_after', '?')}. Nothing was started.")
 
 
+def model_max_duration(model: str, c: MozartClient | None = None) -> float | None:
+    """The model's max_duration_seconds from GET /models (free). None = the model picks its own
+    length and refuses duration_seconds (GENERATION_INPUT_NOT_SUPPORTED_BY_MODEL)."""
+    try:
+        res = (c or client()).get("models")
+    except MozartError:
+        return None
+    items = res.get("data") or res.get("models") or (res if isinstance(res, list) else [])
+    for m in items if isinstance(items, list) else []:
+        if isinstance(m, dict) and m.get("id") == model:
+            v = m.get("max_duration_seconds")
+            return float(v) if isinstance(v, (int, float)) and v > 0 else None
+    return None
+
+
 def start_job(path: str, body: dict[str, Any], run_number: int, label: str,
               c: MozartClient | None = None) -> dict[str, Any]:
     """POST a job with a stable idempotency key; return ComfyUI's ui/result dict."""
@@ -224,7 +239,9 @@ class MozartGenerate:
                                                  "Not allowed with instrumental."}),
                 "title": ("STRING", {"default": ""}),
                 "duration_seconds": ("INT", {"default": 0, "min": 0, "max": 300,
-                                             "tooltip": "0 = let Mozart choose. Up to 300."}),
+                                             "tooltip": "0 = let Mozart choose. Only used by models that take a "
+                                                        "length; hans-2 picks its own and this is ignored. "
+                                                        "Cost is per request, not per second."}),
                 "model": (["hans-2"], {"default": "hans-2"}),
                 "project_id": ("STRING", {"default": ""}),
                 "dry_run": DRY_RUN,
@@ -256,13 +273,22 @@ class MozartGenerate:
             body["lyrics"] = lyrics
         if title:
             body["title"] = title[:200]
+        note = ""
         if duration_seconds:
-            body["duration_seconds"] = int(duration_seconds)
+            limit = model_max_duration(body["model"])
+            if limit:
+                body["duration_seconds"] = min(int(duration_seconds), int(limit))
+            else:
+                note = f"Note: {body['model']} picks its own length, so duration_seconds was not sent."
+                print(f"[Mozart] Generate: {note}")
         if _clean(project_id):
             body["project_id"] = _clean(project_id)
         if dry_run:
             body["dry_run"] = True
-        return start_job("songs", body, run_number, "Generate")
+        out = start_job("songs", body, run_number, "Generate")
+        if note:
+            out["ui"]["text"] = [out["ui"]["text"][0] + "\n" + note]
+        return out
 
 
 class MozartWait:

@@ -169,7 +169,8 @@ def test_example_workflows_run_key_node_first():
 # ------------------------------------------------------------------ nodes
 
 def test_generate_sends_body_and_stable_key(use):
-    r = use({("POST", "songs"): lambda kw: ok({"dry_run": False, "job": job()}, 202)})
+    r = use({("POST", "songs"): lambda kw: ok({"dry_run": False, "job": job()}, 202),
+             ("GET", "models"): ok({"data": [{"id": "hans-2", "max_duration_seconds": 240}]})})
     out = mz.MozartGenerate().run("dark techno", False, 4, lyrics="[Verse]\nhello", title="T",
                                   duration_seconds=90)
     ids, first, second, job_id, _ = out["result"]
@@ -181,6 +182,22 @@ def test_generate_sends_body_and_stable_key(use):
     # Same inputs again: same key, so Mozart replays the first job instead of charging.
     mz.MozartGenerate().run("dark techno", False, 4, lyrics="[Verse]\nhello", title="T", duration_seconds=90)
     assert r.posts("songs")[1]["headers"]["idempotency-key"] == kw["headers"]["idempotency-key"]
+
+
+def test_generate_drops_duration_when_model_picks_its_own(use):
+    # hans-2 has max_duration_seconds null and answers 400 GENERATION_INPUT_NOT_SUPPORTED_BY_MODEL.
+    r = use({("POST", "songs"): lambda kw: ok({"dry_run": True, "job": None, "estimate": {}}, 202),
+             ("GET", "models"): ok({"object": "list", "data": [{"id": "hans-2", "max_duration_seconds": None}]})})
+    out = mz.MozartGenerate().run("x", False, 1, lyrics="custom", title="mozart", duration_seconds=20, dry_run=True)
+    assert "duration_seconds" not in r.posts("songs")[0]["json"]
+    assert "picks its own length" in out["ui"]["text"][0]
+
+
+def test_generate_caps_duration_to_model_max(use):
+    r = use({("POST", "songs"): lambda kw: ok({"job": job()}, 202),
+             ("GET", "models"): ok({"data": [{"id": "hans-2", "max_duration_seconds": 120}]})})
+    mz.MozartGenerate().run("x", False, 1, duration_seconds=200)
+    assert r.posts("songs")[0]["json"]["duration_seconds"] == 120
 
 
 def test_generate_rejects_lyrics_with_instrumental(use):

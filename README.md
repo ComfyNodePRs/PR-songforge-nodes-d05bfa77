@@ -57,7 +57,7 @@ The **Mozart** nodes (category `Mozart`) use the [MozartAI developer API](https:
 | --- | --- | --- |
 | **Mozart API Key** | Saves a pasted API key (then empties the box), shows which key is in use, or removes it. Its `has_key` output goes into the paid Mozart nodes so it runs first. | No |
 | **Mozart Account** | Shows your account, plan, available credits, today's spend and per-operation costs. | No |
-| **Mozart Generate** | A prompt plus optional lyrics, title and length (up to 300 s). Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
+| **Mozart Generate** | A prompt plus optional lyrics and title. `duration_seconds` is only sent to models that take a length; hans-2 picks its own, and the price is per request either way. Empty lyrics = Mozart writes them. Outputs the 2 song ids and the job id. | **Yes**, 25 per run (2 songs) |
 | **Mozart Wait** | Waits for a job to finish and shows its status and charge. | No |
 | **Mozart Load Audio** | Waits for a song, downloads it (mp3, wav or flac), loads it as `AUDIO`, saves it to `output/mozart` and shows a player. | No |
 | **Mozart Cover** | Restyles a song and keeps its melody (`hans-2-cover`), with optional lyrics, prompt strength and variation. | **Yes**, 27 per run |
