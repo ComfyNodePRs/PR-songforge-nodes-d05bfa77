@@ -8,8 +8,9 @@ import time
 from typing import Any
 
 from . import generate as _g
-from .generate import (CATEGORY, RUN_NUMBER_FIXED, SunoError, create_songs, idempotency_key,
-                       pick_id, wait_for_clips)
+from .generate import (CATEGORY, CUSTOM_MODEL_INPUT, DRY_RUN, MAX_MODE, RUN_NUMBER_FIXED, VOICE_INPUT, SunoError,
+                       add_identity, create_songs, dry_run_text, idempotency_key, pick_id, skip_output,
+                       wait_for_clips)
 from .mcp_client import MCPError
 
 SONG_INPUT = ("INT", {"default": 1, "min": 1, "max": 24,
@@ -108,7 +109,11 @@ class SunoExtend:
         opt["lyrics"] = ("STRING", {"multiline": True, "default": "",
                                     "tooltip": "Empty = Suno continues the song's own lyrics."})
         opt["instrumental"] = (["match source", "instrumental", "with vocals"], {"default": "match source"})
-        opt["variety"] = VARIETY  # last, so workflows saved before it still line up
+        opt["variety"] = VARIETY  # new inputs go last, so workflows saved before them still line up
+        opt["dry_run"] = DRY_RUN
+        opt["max_mode"] = MAX_MODE
+        opt["voice_id"] = VOICE_INPUT
+        opt["custom_model_id"] = CUSTOM_MODEL_INPUT
         return {
             "required": {
                 "clip_id": ("STRING", {"forceInput": True}),
@@ -129,7 +134,8 @@ class SunoExtend:
                    "continuation; use Suno Full Song to join it with the original.")
 
     def run(self, clip_id: str, song: int, continue_at: float, run_number: int,
-            instrumental: str = "match source", **kw):
+            instrumental: str = "match source", dry_run: bool = False, max_mode: bool = False,
+            voice_id: str = "", custom_model_id: str = "", **kw):
         cid = pick_id(clip_id, song)
         source = wait_source(cid)
         dur = clip_duration(source)
@@ -145,7 +151,8 @@ class SunoExtend:
         elif instrumental == "with vocals":
             args["instrumental"] = False
         _common_args(args, **kw)
-        return create_songs(args, run_number, label="Extend", tool="audio-extensions-create")
+        add_identity(args, voice_id, custom_model_id, max_mode)
+        return create_songs(args, run_number, label="Extend", tool="audio-extensions-create", dry_run=dry_run)
 
 
 def joined_id(result: dict[str, Any]) -> str:
@@ -210,7 +217,9 @@ class SunoCover:
                                      "tooltip": "The new style or genre."}),
                 "run_number": RUN_NUMBER_FIXED,
             },
-            "optional": {**{k: v for k, v in opt.items() if k != "style"}, "variety": VARIETY},
+            "optional": {**{k: v for k, v in opt.items() if k != "style"}, "variety": VARIETY,
+                         "dry_run": DRY_RUN, "max_mode": MAX_MODE, "voice_id": VOICE_INPUT,
+                         "custom_model_id": CUSTOM_MODEL_INPUT},
         }
 
     RETURN_TYPES = RESULT_TYPES
@@ -220,12 +229,14 @@ class SunoCover:
     OUTPUT_NODE = True
     DESCRIPTION = "Makes a cover of a finished song with a new style (Suno Cover). Spends credits."
 
-    def run(self, clip_id: str, song: int, style: str, run_number: int, **kw):
+    def run(self, clip_id: str, song: int, style: str, run_number: int, dry_run: bool = False,
+            max_mode: bool = False, voice_id: str = "", custom_model_id: str = "", **kw):
         cid = pick_id(clip_id, song)
         wait_source(cid)
         args: dict[str, Any] = {"id": cid}
         _common_args(args, style=style, **kw)
-        return create_songs(args, run_number, label="Cover", tool="audio-covers-create")
+        add_identity(args, voice_id, custom_model_id, max_mode)
+        return create_songs(args, run_number, label="Cover", tool="audio-covers-create", dry_run=dry_run)
 
 
 def stems_from_group(group: dict[str, Any]) -> list[dict[str, Any]]:
@@ -301,6 +312,7 @@ class SunoStems:
                 "run_number": RUN_NUMBER_FIXED,
                 "max_wait_seconds": ("INT", {"default": 600, "min": 30, "max": 1800}),
             },
+            "optional": {"dry_run": DRY_RUN},
         }
 
     RETURN_TYPES = ("STRING", "STRING", "STRING")
@@ -312,10 +324,13 @@ class SunoStems:
                    "Use Suno Pick Stem + Suno Load Audio to get each part.")
 
     def run(self, clip_id: str, song: int, mode: str, run_number: int, max_wait_seconds: int,
-            sleep=time.sleep):
+            dry_run: bool = False, sleep=time.sleep):
         cid = pick_id(clip_id, song)
         client = _g.shared_client()
         wait_source(cid, client)
+        if dry_run:
+            text = dry_run_text(f"audio-stems-create:{mode}", f"Stems ({mode})", client)
+            return {"ui": {"text": [text]}, "result": (skip_output(), skip_output(), text)}
         args = {"id": cid, "mode": mode}
         args["idempotency_key"] = idempotency_key({"tool": "audio-stems-create", **args}, run_number)
         print(f"[Suno] Stems: splitting {cid} ({mode})")
@@ -336,7 +351,7 @@ class SunoStems:
             sleep(5)
             try:
                 group = client.call_tool("audio-stems-retrieve", {"id": cid, "group_id": group_id})
-            except MCPError as exc:
+            except MCPError as exc:  # transient errors were already retried by the client
                 raise SunoError(f"{exc}\nThe split is paid for: run again (same run_number) to keep "
                                 "waiting without paying again.") from None
         stems = stems_from_group(group)

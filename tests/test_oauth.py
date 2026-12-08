@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import time
+import urllib.error
 import urllib.request
 from urllib.parse import parse_qs, urlparse
 
@@ -103,7 +104,7 @@ def test_redirect_host_override(monkeypatch):
     assert oauth.redirect_uri(1234) == "http://localhost:1234/callback"
 
 
-def test_login_rejects_wrong_state():
+def test_login_ignores_wrong_state_and_keeps_waiting():
     storage.save({"auth_server": AS_META, "client": {
         "client_id": "cid", "redirect_uri": None, "issuer": AS_META["issuer"]}})
     import socket
@@ -111,9 +112,13 @@ def test_login_rejects_wrong_state():
     http = FakeHTTP()
     http.on_post(AS_META["registration_endpoint"], FakeResponse(201, {"client_id": "cid"}))
     attempt = oauth.start_login(session=http, port=port, opener=lambda u: None)
-    urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=abc&state=wrong").read()
-    with pytest.raises(oauth.AuthError, match="state mismatch"):
-        attempt.wait(5, session=http)
+    with pytest.raises(urllib.error.HTTPError):  # answered 400, not taken as our login
+        urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=abc&state=wrong").read()
+    assert not attempt.done.is_set()
+    http.on_post(AS_META["token_endpoint"], FakeResponse(200, {"access_token": "AT", "refresh_token": "RT"}))
+    urllib.request.urlopen(f"http://127.0.0.1:{port}/callback?code=good&state={attempt.state}").read()
+    attempt.wait(5, session=http)
+    assert http.posts[-1][1]["data"]["code"] == "good" and "pending_login" not in storage.load()
 
 
 def test_finish_with_pasted_url():

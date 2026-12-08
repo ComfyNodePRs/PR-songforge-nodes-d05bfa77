@@ -14,7 +14,7 @@ import threading
 from pathlib import Path
 from typing import Any
 
-_LOCK = threading.Lock()
+_LOCK = threading.RLock()
 FILE_NAME = "credentials.json"
 
 
@@ -42,6 +42,14 @@ def load() -> dict[str, Any]:
         try:
             data = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            # Keep the unreadable file for the user instead of overwriting it on the next save.
+            bad = path.with_suffix(".unreadable.json")
+            try:
+                if not bad.exists():
+                    path.replace(bad)
+                print(f"[Suno] {path.name} could not be read; moved it to {bad.name}. Sign in again.")
+            except OSError:
+                pass
             return {}
     return data if isinstance(data, dict) else {}
 
@@ -68,13 +76,20 @@ def save(data: dict[str, Any]) -> None:
 
 
 def update(**fields: Any) -> dict[str, Any]:
-    data = load()
-    data.update(fields)
-    save(data)
+    with _LOCK:  # one lock across read, change and write, so two writers can't drop a field
+        data = load()
+        data.update(fields)
+        save(data)
     return data
 
 
+def remove(*keys: str) -> None:
+    with _LOCK:
+        data = load()
+        for k in keys:
+            data.pop(k, None)
+        save(data)
+
+
 def clear_tokens() -> None:
-    data = load()
-    data.pop("tokens", None)
-    save(data)
+    remove("tokens")

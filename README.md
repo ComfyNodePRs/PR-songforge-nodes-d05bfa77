@@ -2,23 +2,48 @@
 
 ComfyUI nodes that connect to **Suno's official MCP server** (`https://api.suno.com/mcp`) with your own Suno account. You sign in through Suno's OAuth page once. You don't need an API key, and the tokens refresh automatically.
 
-> Status: **step 4 of 4**, apart from the Ace Data Cloud backend (postponed). Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover and stems.
+> Status: not published yet. Sign-in, Simple and Custom generation, lyrics/style helpers, extend, cover, stems, mashup, remix, sounds, speech, MIDI, uploads, your library, voices and custom models, and free analysis. The Ace Data Cloud backend is postponed; image and video tools are not wrapped yet.
 
 ## Nodes
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
-| **Suno Sign In** | `sign in` opens Suno's approval page in your browser, only when no working token is saved. `sign in again` forces a new login. `status` shows the connection. `sign out` removes the saved tokens. | No |
+| **Suno Sign In** | `sign in` opens Suno's approval page in your browser, only when no working token is saved. `sign in again` forces a new login. `status` shows the connection. `sign out` removes the saved tokens. Faster: **Extensions → Suno → Suno: Sign in** in the menu signs in without holding the queue. | No |
 | **Suno Account** | Shows your account, credits, plan and available models. | No |
 | **Suno List MCP Tools** | Exports every tool your account can see, with full input schemas, to `output/suno/Suno-MCP-Live-Tools.md`. | No |
-| **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). `run_number` goes up after each run; set it to `fixed` to replay the same songs without a new charge. | **Yes**, 2 songs per run |
+| **Suno Generate (Simple)** | Describe a song; Suno writes lyrics and style. Outputs the clip ids (2 songs per run). Change `run_number` for new songs; the same number replays the songs you already paid for. | **Yes**, 2 songs per run |
 | **Suno Generate (Custom)** | Your own lyrics, style, title and exclude. Optional vocal gender, weirdness, style influence and variety (these need Suno's advanced controls on your plan). | **Yes**, 2 songs per run |
 | **Suno Wait** | Waits until the songs are playable or complete, and shows their status and links. | No |
 | **Suno Load Audio** | Waits for a song, loads it as ComfyUI `AUDIO`, saves it to `output/suno/<title>_<run>-<song>` and shows a player. `song` picks song 1 or 2 of a run. Uses the free stream file when Suno offers one. | No (asks before using a download credit) |
 
+### Credit safety
+
+- **`run_number` is fixed on every paid node.** Queueing the same workflow again, also after a failed or interrupted run, replays the first result for free (Suno keeps it for 24 hours). To make something new, change `run_number` by hand, or set its control to `increment`.
+- **Network errors are retried with the same idempotency key.** A timeout, a lost connection, a Suno server error (5xx) or a rate limit (429) is retried up to 3 times, and Suno returns the first result instead of charging again. If it still fails, the node says so: queue again with the same `run_number`.
+- **`dry_run`** on Generate, Extend, Cover and Stems checks the inputs and shows the estimated price and your credits, without creating anything. The nodes after it are skipped.
+- **Plain error messages** for Suno's refusals: not enough credits, a feature not on your plan, the daily limit, a song Suno can't find.
+- **Model check before spending.** Suno Account (and any dry run) remembers the model labels your plan allows. A `model` that isn't on the list stops the node before anything is sent.
+- **`max_mode`** on Generate (Custom), Extend, Cover and Mashup turns on suno.com's Max Mode, which costs a multiple of the song price. It is off by default and only for plans that include it.
+- **`duration_strict` and `duration_guidance`** (Generate, only with `duration_seconds`): with `auto` or `on`, Suno cuts the song at that length, so short test songs can end abruptly. Set `duration_strict` to `off` to let the song end naturally.
+
+Suno's MCP tools don't quote prices in advance, so the dry run uses suno.com's usual prices:
+
+| Action | Credits (about) |
+| --- | --- |
+| Generate, Extend, Cover, Mashup or Remix (2 songs per run) | 10 |
+| Sounds (2 sounds) | 2 |
+| MIDI | 10 (free for Suno Stems stems and repeats) |
+| Speech | not known in advance |
+| Stems `two` (2 takes) | 10 |
+| Stems `twelve` (2 takes) | 50 |
+| Full Song (join), Wait, Load Audio | 0 |
+| Load Audio as `wav`, or mp3 without a free link | may use 1 download credit; asks first |
+
+Max Mode, when it arrives, costs a multiple of the song price.
+
 ### Edit nodes
 
-These nodes take the `clip_ids` from a Generate node, with `song` picking which one. Their `run_number` is **fixed** by default, so running the workflow again replays the result instead of paying twice.
+These nodes take the `clip_ids` from a Generate node, with `song` picking which one. Like the Generate nodes, their `run_number` is **fixed** by default, so running the workflow again replays the result instead of paying twice.
 
 | Node | What it does | Spends credits |
 | --- | --- | --- |
@@ -28,13 +53,47 @@ These nodes take the `clip_ids` from a Generate node, with `song` picking which 
 | **Suno Stems** | Splits a song into stems, in two takes. `two` gives vocals and instrumental; `twelve` gives 12 parts. | **Yes**: 10 credits (two) or 50 (twelve) |
 | **Suno Pick Stem** | Picks one stem (part and take) for Suno Load Audio. If a split comes back `partial`, failed stems are skipped; pick the other take. | No |
 
+### More ways to make audio
+
+All paid nodes here have a fixed `run_number` and a `dry_run` switch, like Generate.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Sounds** | 2 short sounds from a description: effects, one-shots or seamless loops, with optional tempo and key. Pro plan or higher. | **Yes**, about 1 per sound |
+| **Suno Speech** | Spoken word: your `script` read verbatim (with a delivery style), or a `prompt` Suno writes the words for. Optional music bed, voice and length. | **Yes** |
+| **Suno Mashup** | Blends two finished songs into 2 new ones, with optional lyrics, style and influence sliders. | **Yes**, 2 songs per run |
+| **Suno Remix / Replace Section** | Up to 10 of your songs plus an instruction: change sung words, redo a time range, add or cut a section, drop an instrument, remaster, restyle or sample. | **Yes**, 2 songs per run |
+| **Suno MIDI** | Transcribes a song or stem to a multi-track `.mid` in `output/suno`. Premier plan. | **Yes**, 10; free for Suno Stems stems and repeats |
+| **Suno MIDI Upload** | Uploads a `.mid` (up to 256 KB, e.g. from Mozart MIDI). Connect `midi_upload_id` to Generate (Simple), which then plays your score (model v6-wild). | No |
+
+### Library and upload nodes (free)
+
+Work with songs you already have instead of paying for new ones.
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Library** | Lists your suno.com songs (newest first), searches them by title or style, or lists songs you liked. Filters: origin (upload, cover, extension, remaster), public/private, liked, workspace. `pick` chooses which song goes to `clip_id`; `clip_ids` has them all. | No |
+| **Suno Upload Audio** | Sends a ComfyUI `AUDIO` (mp3 320 kbps or wav) or an audio file (`file_path`, relative to ComfyUI's `input` folder) to your Suno library and outputs its clip id, ready for Cover, Extend, Stems and Load Audio. Each distinct file is uploaded once; running it again reuses the first upload (remembered in `user/suno/uploads.json`). Needs Suno's upload feature on your plan. Suno transcribes the lyrics. | No |
+| **Suno Voice** | Lists your suno.com voices (own or loved) and outputs a `voice_id` for Generate, Cover, Extend and Speech. With none, it gives the suno.com link to make one. | No |
+| **Suno Custom Model** | Lists your custom models (own or shared) and outputs a `custom_model_id` for Generate, Cover, Extend and Mashup. Leave `model` empty when you use one. | No |
+| **Suno Song Info** | Title, lyrics, style, length, suno.com link and cover image (`IMAGE`) of a song. Connect `lyrics` and `style` to Generate (Custom) or Cover to reuse them. | No |
+
+### Analysis nodes (free)
+
+| Node | What it does | Spends credits |
+| --- | --- | --- |
+| **Suno Analyze** | BPM, key, time signature, sections with start times, every beat (`beats_json`, for cutting video on downbeats) and tags for the voice, instruments, genre and mood. Waits while Suno computes it the first time. | No |
+| **Suno Lyric Timing** | When each word is sung, as SRT subtitles and LRC karaoke text; saves `<id>.srt` and `<id>.lrc` to `output/suno`. | No |
+| **Suno Listen** | Ask Suno's music agent anything about a song. Ask for a JSON block and the fields come out in `answer_json`. Suno allows 200 questions a day. | No |
+
 ### Prompt helpers (from the Suno lyrics/styles reference guide)
 
 | Node | What it does |
 | --- | --- |
 | **Suno Genre Recipe** | 19 ready recipes (techno, trance, rave, pop, folk, metalcore and more): lyrics, style, exclude and title. |
 | **Suno Lyrics Section** | Adds one section: a `[cue]` with an optional qualifier, an optional delivery cue such as `[Spoken Word]`, and the words. Chain several to build a song. |
-| **Suno Style Builder** | Writes the Style field in the guide's order: genre, tempo/key/meter, mood, groove, bass, lead, vocals, arrangement, mix. |
+| **Suno Style Builder** | Writes the Style field in the guide's order: genre, tempo/key/meter, mood, groove, bass, lead, vocals, arrangement, mix. Each field also has a `_preset` dropdown with the guide's phrases, and `language` adds the guide's language and diction phrase (Danish, English, Korean and more). |
+| **Suno Exclude Helper** | Pick a problem you hear (the track turns into trap, the lead is too theatrical, the song ends abruptly...) and get the guide's Exclude terms, the sounds to keep in Style, and a tip. Chain it onto your own Exclude and Style. |
 | **Suno Prompt Check** | Flags common problems before you spend credits: long cues that may get sung, words in parentheses, too many exclude terms, style/exclude conflicts and length limits. |
 
 Example workflows, in `examples/`. Sign in first.
@@ -44,6 +103,11 @@ Example workflows, in `examples/`. Sign in first.
 - `03-custom-song-builders.json`: Lyrics Section chain and Style Builder, then Generate (Custom).
 - `04-extend-to-full-song.json`: Generate, Extend, Full Song, then Load Audio.
 - `05-stems.json`: Generate, Stems, then Pick Stem and Load Audio for the vocals and the instrumental (costs 10 credits extra).
+- `10-library-song.json`: Library (your newest song), Song Info and Load Audio. Free.
+- `11-upload-and-cover.json`: Upload Audio from `input/my-demo.mp3`, then Cover with `dry_run` on (turn it off to make the cover).
+- `12-analyze-song.json`: Library, then Analyze, Lyric Timing and Listen on your newest song. Free.
+- `13-sounds-and-speech.json`: a drum loop and a radio intro, both with `dry_run` on.
+- `14-song-from-midi.json`: MIDI Upload from `input/my-melody.mid`, then Generate (Simple) plays it (`dry_run` on).
 
 ## MozartAI backend
 
@@ -80,7 +144,7 @@ REST keys need a Mozart API plan or prepaid API credits. An app plan (Creator, P
 | **Mozart Cover Art** | Makes new cover art for a song (replaces its cover) or loads the current one, as an `IMAGE`. | No (300 a day) |
 | **Mozart Limits** | Your daily and per-minute limits, what you've used and when they reset. | No |
 
-The edit nodes' `run_number` is fixed by default, like the Suno edit nodes. Mastering (725 credits) is not wrapped as a node on purpose.
+Mozart Generate and the edit nodes have `run_number` fixed by default, like the Suno nodes. Mastering (725 credits) is not wrapped as a node on purpose.
 
 Example workflows:
 
@@ -104,7 +168,7 @@ If your install isn't the portable build, use whichever Python runs ComfyUI. The
 
 ## First run
 
-1. Add **Suno Sign In**, set `action` to `sign in`, and queue the prompt.
+1. Choose **Extensions → Suno → Suno: Sign in** in ComfyUI's menu. (Or add the **Suno Sign In** node, set `action` to `sign in`, and queue it; the node holds the queue until you approve.)
 2. Your browser opens Suno's approval page. The link is also printed in the ComfyUI console. Approve it, and the tab shows "Suno is connected to ComfyUI".
 3. Add **Suno Account** and queue it to confirm your credits are shown.
 4. Optionally, run **Suno List MCP Tools** to save the exact tool schemas for your account.
@@ -123,6 +187,35 @@ Tokens are stored in `ComfyUI/user/suno/credentials.json`. Treat that file like 
 
 ComfyUI must run on the same computer as the browser you sign in with, because the callback goes to `localhost`.
 
+## Troubleshooting
+
+| Problem | What to do |
+| --- | --- |
+| "Port 8765 is busy" at sign-in | Set the `SUNO_OAUTH_PORT` environment variable to a free port and restart ComfyUI. |
+| The browser ends on a `localhost` page that doesn't load | ComfyUI and the browser must be on the same computer. Otherwise copy that address into Suno Sign In's `pasted_callback_url` and run it with `finish with pasted URL`. |
+| New code doesn't seem to load after "Restart" | ComfyUI's restart doesn't always restart Python. Close ComfyUI fully and start it again; the startup time in `user/comfyui.log` shows when it really restarted. |
+| "This download costs one Suno download credit" | The free mp3 link wasn't there yet, or you asked for `wav`. Turn on `allow_download_credit` to approve one download credit. |
+| "Your Suno plan doesn't include this" | The feature (Max Mode, MIDI, Sounds, custom models, uploads, advanced controls) needs a higher suno.com plan. |
+| "Model ... isn't on your plan" | Leave `model` empty, or pick one of the labels listed. Run Suno Account to refresh the list. |
+| A paid node failed with a network error | Queue it again without changing anything. The same inputs and `run_number` replay the first result for free. |
+| A short song stops abruptly | With `duration_seconds` set, Suno cuts the song at that length. Set `duration_strict` to `off`. |
+| Running one node runs only that node | The run button on a node (or Run with a node selected) runs just that node. Queue the whole workflow instead. |
+
+## Privacy
+
+The extension talks only to Suno (`api.suno.com`, Suno's sign-in server and the storage links Suno hands out) and, for Mozart nodes, to `api.mozartai.com`. Nothing goes to the extension's authors.
+
+It keeps these files in `ComfyUI/user/suno/` (or `SUNO_EXT_CONFIG_DIR`):
+
+| File | What's in it |
+| --- | --- |
+| `credentials.json` | Your Suno sign-in tokens and the app registration. Treat it like a password. On Windows it is protected only by your user folder's permissions. |
+| `account.json` | The model labels your plan allows. |
+| `uploads.json` | A fingerprint of each file you uploaded, with its Suno song id, so the same file isn't uploaded twice. |
+| `mozart.json` | Your Mozart API key, if you saved one. |
+
+To remove everything, run Suno Sign In with `sign out`, use Mozart API Key's `remove saved key`, and delete the folder.
+
 ## Publishing
 
 See [PUBLISHING.md](PUBLISHING.md) for the Comfy Registry and ComfyUI Manager.
@@ -130,7 +223,7 @@ See [PUBLISHING.md](PUBLISHING.md) for the Comfy Registry and ComfyUI Manager.
 ## Development
 
 ```bash
-python -m pip install -r requirements.txt pytest
+python -m pip install -r requirements.txt pytest av numpy
 python -m pytest -q
 ```
 
@@ -140,4 +233,6 @@ python -m pytest -q
 2. Simple-mode generation, wait/retrieve, and load audio into ComfyUI `AUDIO`.
 3. Custom mode, plus lyrics and style helper nodes based on the Suno lyrics/styles guide.
 4. Extend, cover and stems nodes, and Comfy Registry publishing. The Ace Data Cloud backend option comes later.
-5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI. *(this release)*
+5. MozartAI backend (REST API with an API key): generate, cover, section edit, stems and MIDI.
+6. Credit safety, uploads and your library, free analysis, sounds, speech, mashup, remix, MIDI, voices and custom models, guide helpers. *(this release)*
+7. Later: images and music video (Suno Visuals and Sequences), workspaces and playlists, Ace Data Cloud backend, publishing to the Comfy Registry.

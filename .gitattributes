@@ -1,0 +1,4 @@
+# Keep LF in the repo; Windows checkouts get CRLF only where Git converts text files.
+* text=auto eol=lf
+*.png binary
+*.mid binary

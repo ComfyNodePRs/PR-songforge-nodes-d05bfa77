@@ -11,7 +11,8 @@ import re
 from pathlib import Path
 from typing import Any
 
-from .generate import CATEGORY, RUN_NUMBER_INPUT, SunoError, create_songs
+from .generate import (CATEGORY, CUSTOM_MODEL_INPUT, DRY_RUN, DURATION_GUIDANCE, DURATION_STRICT, MAX_MODE,
+                       RUN_NUMBER_FIXED, VOICE_INPUT, SunoError, add_duration_options, add_identity, create_songs)
 
 HELPER_CATEGORY = f"{CATEGORY}/prompt helpers"
 
@@ -42,6 +43,77 @@ VOCAL_CUES = [
 ]
 
 NONE = "(none)"
+
+# Phrase lists from the guide's "Styles vocabulary" and "Arrangement and mix language" pages.
+STYLE_VOCAB = {
+    "genre": ["warehouse techno", "deep hypnotic trance", "1990s breakbeat rave", "melodic hard trance",
+              "intimate Nordic neofolk"],
+    "mood": ["cold and mechanical", "nocturnal and hypnotic", "bright and euphoric", "weathered and solemn",
+             "exposed and confessional"],
+    "meter": ["4/4", "half-time breakdown", "rolling 6/8", "straight sixteenths", "lightly swung hats",
+              "push-and-pull pulse"],
+    "groove": ["four-on-the-floor kick", "syncopated breakbeat", "offbeat open hat", "shuffled closed hats",
+               "gated snare", "brushed snare", "short punchy kick", "long saturated kick", "industrial toms",
+               "rim clicks", "live drum ghost notes", "restrained cymbal wash"],
+    "bass": ["rolling sub-bass", "offbeat bass pulse", "mono sine sub", "kick-driven rumble", "sliding 808",
+             "picked electric bass"],
+    "lead": ["resonant acid bass", "filtered analog arpeggio", "slow LFO on filter cutoff", "subtle pitch drift",
+             "detuned supersaw", "FM bell", "repeated two-note motif", "suspended chords", "gradual chord lift",
+             "bowed lyre drone", "frame drum", "nyckelharpa response", "upright bass", "felt piano", "cello",
+             "plucked gayageum accents"],
+    "vocals": ["close-miked lead", "low breathy register", "dry spoken vocal", "gritty alto", "clean tenor",
+               "unison chant", "intimate double-tracking", "sparse voice before the drop", "dry centered speech",
+               "airy backing harmony", "lead vocal forward", "whispered doubles"],
+    "arrangement": ["drum-led DJ intro", "gradual layer entry", "percussion-only outro", "held final chord",
+                    "exposed single voice at the end", "slow filter opening", "denser hats into the peak",
+                    "short snare lift", "bass returns after a pad-only break", "brief half-time bridge",
+                    "quiet verse and wide chorus", "slow crescendo", "contained riser", "stripped-back bridge"],
+    "mix": ["short dark room", "long hall tail on pads", "dub delay on isolated hits", "narrow drum image",
+            "wide upper synths", "short kick with a separated sub tail", "centered low end",
+            "tight kick and bass interplay", "tape-softened keys", "warm analog saturation", "gritty drum bus",
+            "clean transient edges", "raw live-room ambience", "centered kick and bass",
+            "wide pads above the low end", "dry punchy drums", "intelligible lead over dense layers"],
+}
+LANGUAGES = {
+    "Danish": "modern Danish lyrics, clear Danish diction",
+    "English": "English lyrics, clear diction",
+    "Korean hook, English verses": "Korean hook with English verses",
+    "Swedish": "Swedish lyrics, clear Swedish diction",
+    "Norwegian": "Norwegian lyrics, clear Norwegian diction",
+    "German": "German lyrics, clear German diction",
+    "Spanish": "Spanish lyrics, clear Spanish diction",
+    "French": "French lyrics, clear French diction",
+    "Japanese": "Japanese lyrics, clear Japanese diction",
+}
+
+# The guide's Exclude table plus its troubleshooting rows: problem -> (exclude, keep in style, tip).
+EXCLUDE_FIXES = {
+    "The track turns into trap": ("trap snare patterns, triplet hi-hat rolls",
+                                  "straight four-on-the-floor, offbeat open hat", ""),
+    "An underground build gets too glossy": ("festival brass leads, constant white-noise risers",
+                                             "slow filter opening, denser percussion, dry kick", ""),
+    "Folk becomes a trailer cue": ("trailer brass, stadium drum hits", "bowed lyre, close frame drum, small room", ""),
+    "The lead sounds too theatrical": ("arena belting, operatic vibrato",
+                                       "intimate, close-miked lead with restrained phrasing", ""),
+    "Low end turns into a special effect": ("dubstep growls, sliding 808s",
+                                            "rolling bass with a tight note envelope", ""),
+    "Genre drifts": ("", "", "Lead Style with the exact subgenre and two defining sounds; add one or two "
+                             "recurring artifacts to Exclude."),
+    "Kick and bass blur together": ("", "short kick tail, separated bass envelope",
+                                    "Check the kick/bass relationship in mono."),
+    "A cue gets sung": ("", "", "Simplify it to a short bracketed label and move production words to Style."),
+    "A chorus or drop disappears": ("", "", "Put the key section on its own line and write out repeated "
+                                            "chorus words."),
+    "A drop gains unwanted singing": ("", "instrumental drop",
+                                      "Leave that passage free of lyric text; use Instrumental for a vocal-free track."),
+    "The track ends abruptly": ("", "closing texture, held final chord",
+                                "Try [Outro] or [Fade Out] in the lyrics, or Suno Extend. With duration_seconds, "
+                                "set duration_strict to off."),
+}
+
+
+def _join(*parts: str) -> str:
+    return ", ".join(p.strip().strip(",") for p in parts if p and p.strip() and p != NONE)
 
 
 def load_recipes() -> list[dict[str, str]]:
@@ -149,7 +221,7 @@ class SunoGenerateCustom:
                                      "tooltip": "Genre, tempo, groove, sounds, vocal character, arrangement, mix."}),
                 "title": ("STRING", {"default": ""}),
                 "instrumental": ("BOOLEAN", {"default": False}),
-                "run_number": RUN_NUMBER_INPUT,
+                "run_number": RUN_NUMBER_FIXED,
             },
             "optional": {
                 "exclude": ("STRING", {"multiline": True, "default": "",
@@ -169,6 +241,15 @@ class SunoGenerateCustom:
                 "variety": ("INT", {"default": -1, "min": -1, "max": 4,
                                     "tooltip": "-1 = default. 0 Off, 1 Normal, 2 High, 3 Extra, 4 Max."}),
                 "workspace_id": ("STRING", {"default": ""}),
+                # New inputs go last, so workflows saved before them still line up.
+                "duration_strict": DURATION_STRICT,
+                "duration_guidance": DURATION_GUIDANCE,
+                "dry_run": DRY_RUN,
+                "max_mode": MAX_MODE,
+                "audio_influence": ("FLOAT", {"default": -1.0, "min": -1.0, "max": 1.0, "step": 0.05,
+                                    "tooltip": "-1 = default. With a voice: how closely the vocals follow it."}),
+                "voice_id": VOICE_INPUT,
+                "custom_model_id": CUSTOM_MODEL_INPUT,
             },
         }
 
@@ -178,12 +259,15 @@ class SunoGenerateCustom:
     CATEGORY = CATEGORY
     OUTPUT_NODE = True
     DESCRIPTION = ("Creates songs from your own lyrics and style (Suno Custom mode). Spends Suno credits: "
-                   "2 songs per run. Identical inputs and run_number replay the same songs for free.")
+                   "2 songs per run (about 10 credits). Identical inputs and run_number replay the same songs for free; "
+                   "change run_number for new songs.")
 
     def run(self, lyrics: str, style: str, title: str, instrumental: bool, run_number: int,
             exclude: str = "", model: str = "", duration_seconds: int = 0, vocal_gender: str = "auto",
             weirdness: float = -1.0, style_influence: float = -1.0, variety: int = -1,
-            workspace_id: str = ""):
+            workspace_id: str = "", duration_strict: str = "auto", duration_guidance: str = "auto",
+            dry_run: bool = False, max_mode: bool = False, audio_influence: float = -1.0, voice_id: str = "",
+            custom_model_id: str = ""):
         lyrics = (lyrics or "").strip()
         style = (style or "").strip()
         exclude = (exclude or "").strip()
@@ -221,11 +305,17 @@ class SunoGenerateCustom:
             controls["style_influence"] = _opt_float(style_influence)
         if variety is not None and variety >= 0:
             controls["variety"] = int(variety)
+        if _opt_float(audio_influence) is not None:
+            if not (voice_id or "").strip():
+                raise SunoError("audio_influence only works together with a voice (voice_id).")
+            controls["audio_influence"] = _opt_float(audio_influence)
         if controls:
             args["controls"] = controls
         if workspace_id.strip():
             args["workspace_id"] = workspace_id.strip()
-        return create_songs(args, run_number, label="Generate Custom")
+        add_duration_options(args, duration_strict, duration_guidance)
+        add_identity(args, voice_id, custom_model_id, max_mode)
+        return create_songs(args, run_number, label="Generate Custom", dry_run=dry_run)
 
 
 class SunoGenreRecipe:
@@ -301,6 +391,10 @@ class SunoStyleBuilder:
                 "arrangement": field("e.g. 'pad-led breakdown, instrumental drops, drum-led DJ outro'."),
                 "mix": field("e.g. 'centered kick and bass, wide pads above the low end'."),
             },
+            # Optional phrases from the guide; added after what you typed in the same field.
+            "optional": {**{f"{k}_preset": ([NONE] + v, {"default": NONE}) for k, v in STYLE_VOCAB.items()},
+                         "language": ([NONE] + list(LANGUAGES), {"default": NONE,
+                                      "tooltip": "Adds the guide's language and diction phrase."})},
         }
 
     RETURN_TYPES = ("STRING",)
@@ -309,12 +403,52 @@ class SunoStyleBuilder:
     CATEGORY = HELPER_CATEGORY
     OUTPUT_NODE = True
 
-    def run(self, **fields):
+    def run(self, language: str = NONE, **fields):
+        for k in STYLE_VOCAB:
+            preset = fields.pop(f"{k}_preset", NONE)
+            if preset and preset != NONE:
+                fields[k] = _join(str(fields.get(k, "")), preset)
+        if language and language != NONE:
+            fields["vocals"] = _join(str(fields.get("vocals", "")), LANGUAGES[language])
         style = build_style(**fields)
         note = f"{len(style)}/{MAX_STYLE} characters"
         if len(style) > MAX_STYLE:
             note += " - too long for Suno, shorten it"
         return {"ui": {"text": [f"{style}\n\n({note})"]}, "result": (style,)}
+
+
+class SunoExcludeHelper:
+    """Fix a recurring problem the guide's way: what to put in Exclude, what to keep in Style."""
+
+    @classmethod
+    def INPUT_TYPES(cls):
+        return {
+            "required": {"problem": (list(EXCLUDE_FIXES), {"default": "The track turns into trap"})},
+            "optional": {
+                "exclude_in": ("STRING", {"forceInput": True, "tooltip": "Exclude terms you already have."}),
+                "style_in": ("STRING", {"forceInput": True, "tooltip": "The Style you already have."}),
+            },
+        }
+
+    RETURN_TYPES = ("STRING", "STRING", "STRING")
+    RETURN_NAMES = ("exclude", "style", "tip")
+    FUNCTION = "run"
+    CATEGORY = HELPER_CATEGORY
+    OUTPUT_NODE = True
+    DESCRIPTION = ("From the guide's Exclude and troubleshooting tables: adds the right Exclude terms and the "
+                   "sounds to keep in Style for a problem you hear. Start with one to three exclusions.")
+
+    def run(self, problem: str, exclude_in: str = "", style_in: str = ""):
+        exclude, keep, tip = EXCLUDE_FIXES[problem]
+        new_exclude = _join(exclude_in or "", exclude)
+        new_style = (style_in or "").strip()
+        if keep and keep.lower() not in new_style.lower():
+            new_style = f"{new_style.rstrip('. ')}. {_sentence(keep)}" if new_style else _sentence(keep)
+        notes = [n for n in check_prompt("", new_style, new_exclude, instrumental=True) if "Exclude" in n
+                 or "both in Style" in n]
+        text = "\n".join(x for x in (f"Exclude: {new_exclude or '-'}", f"Style: {new_style or '-'}",
+                                     f"Tip: {tip}" if tip else "", *notes) if x)
+        return {"ui": {"text": [text]}, "result": (new_exclude, new_style, tip)}
 
 
 class SunoPromptCheck:
@@ -351,6 +485,7 @@ NODE_CLASS_MAPPINGS = {
     "SunoLyricsSection": SunoLyricsSection,
     "SunoStyleBuilder": SunoStyleBuilder,
     "SunoPromptCheck": SunoPromptCheck,
+    "SunoExcludeHelper": SunoExcludeHelper,
 }
 NODE_DISPLAY_NAME_MAPPINGS = {
     "SunoGenerateCustom": "Suno Generate (Custom)",
@@ -358,4 +493,5 @@ NODE_DISPLAY_NAME_MAPPINGS = {
     "SunoLyricsSection": "Suno Lyrics Section",
     "SunoStyleBuilder": "Suno Style Builder",
     "SunoPromptCheck": "Suno Prompt Check",
+    "SunoExcludeHelper": "Suno Exclude Helper",
 }
