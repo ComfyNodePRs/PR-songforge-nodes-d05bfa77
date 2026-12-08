@@ -125,6 +125,19 @@ def auth_server(session: requests.Session | None = None, p: Provider = SUNO) -> 
 
 # ------------------------------------------------------- client registration
 
+def _error_text(res: Any) -> str:
+    """The server's own reason for a refusal, short and without any secrets we sent."""
+    try:
+        body = res.json()
+    except Exception:
+        return (getattr(res, "text", "") or "no details").strip()[:300]
+    if isinstance(body, dict):
+        parts = [str(body.get(k)) for k in ("error", "error_description", "message", "detail") if body.get(k)]
+        if parts:
+            return " - ".join(parts)[:300]
+    return str(body)[:300]
+
+
 def ensure_client(meta: dict[str, Any], port: int, session: requests.Session | None = None,
                   p: Provider = SUNO) -> str:
     """Return a client_id registered for this redirect URI, registering if needed."""
@@ -144,12 +157,29 @@ def ensure_client(meta: dict[str, Any], port: int, session: requests.Session | N
         "token_endpoint_auth_method": "none",
         "scope": p.scopes,
     }
-    try:
-        res = http.post(endpoint, json=payload, timeout=HTTP_TIMEOUT)
-    except requests.RequestException as exc:
-        raise AuthError(f"App registration with {p.name} failed ({type(exc).__name__}).") from None
-    if res.status_code not in (200, 201):
-        raise AuthError(f"{p.name} refused app registration (HTTP {res.status_code}).")
+    # Servers differ in what they accept, so a refused registration is retried with less:
+    # first without scope, then with only the name and redirect address.
+    attempts = [payload, {k: v for k, v in payload.items() if k != "scope"},
+                {"client_name": p.client_name, "redirect_uris": [uri]}]
+    reasons = []
+    res = None
+    for body in attempts:
+        try:
+            res = http.post(endpoint, json=body, timeout=HTTP_TIMEOUT)
+        except requests.RequestException as exc:
+            raise AuthError(f"App registration with {p.name} failed ({type(exc).__name__}).") from None
+        if res.status_code in (200, 201):
+            break
+        reason = _error_text(res)
+        reasons.append(f"HTTP {res.status_code}: {reason}")
+        print(f"[{p.name}] App registration refused (HTTP {res.status_code}) for fields "
+              f"{sorted(body)}: {reason}")
+        if res.status_code != 400:
+            break
+    if res is None or res.status_code not in (200, 201):
+        raise AuthError(f"{p.name} refused app registration ({'; '.join(reasons)[:600]}). "
+                        f"Redirect address sent: {uri}. Set SUNO_OAUTH_HOST=127.0.0.1 and restart "
+                        "ComfyUI to try the other loopback form.")
     data = res.json()
     client_id = data.get("client_id")
     if not client_id:

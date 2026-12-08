@@ -166,3 +166,26 @@ def test_mozart_login_uses_its_own_file_scopes_and_resource():
     attempt.wait(5, session=http)
     assert oauth.access_token(p=p) == "MAT"
     assert not oauth.status()["signed_in"]  # Suno's sign-in is untouched
+
+
+def test_registration_retries_with_fewer_fields_and_reports_reason():
+    http = FakeHTTP()
+    bodies = []
+
+    def reply(url, kw):
+        bodies.append(kw["json"])
+        if "scope" in kw["json"]:
+            return FakeResponse(400, {"error": "invalid_client_metadata", "error_description": "bad scope"})
+        return FakeResponse(201, {"client_id": "cid2"})
+
+    http.on_post(AS_META["registration_endpoint"], reply)
+    assert oauth.ensure_client(AS_META, 8765, http, p=oauth.MOZART) == "cid2"
+    assert len(bodies) == 2 and "scope" not in bodies[1]
+
+    http2 = FakeHTTP()
+    http2.on_post(AS_META["registration_endpoint"], FakeResponse(400, {"error": "invalid_redirect_uri"}))
+    storage.clear_tokens(oauth.MOZART.cred_file)
+    storage.remove("client", file=oauth.MOZART.cred_file)
+    with pytest.raises(oauth.AuthError, match="invalid_redirect_uri"):
+        oauth.ensure_client(AS_META, 8765, http2, p=oauth.MOZART)
+    assert len(http2.posts) == 3
